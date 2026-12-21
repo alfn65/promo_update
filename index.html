@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Assistant Promo erafone</title>
+  <meta name="theme-color" content="#dc2626" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Promo erafone" />
+  <title>Assitant Promo erafone</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- SheetJS for Excel/CSV -->
@@ -81,33 +85,44 @@
 
   <!-- Header -->
   <header class="sticky top-0 z-30 glass-card border-b border-slate-200/80 shadow-sm">
-    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-red-500 to-red-700 text-white flex items-center justify-center font-extrabold text-lg shadow-md shadow-red-500/25">
+    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2 sm:gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 shrink-0 rounded-2xl bg-gradient-to-br from-red-500 to-red-700 text-white flex items-center justify-center font-extrabold text-lg shadow-md shadow-red-500/25">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z"/>
           </svg>
         </div>
-        <div>
-          <h1 class="font-extrabold text-slate-900 text-base sm:text-lg leading-tight tracking-tight">Assitant Promo erafone</h1>
-          <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1.5 mt-0.5">
-            <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
-            <span id="syncText">Menghubungkan ke Google Drive...</span>
+        <div class="min-w-0">
+          <h1 class="font-extrabold text-slate-900 text-sm sm:text-lg leading-tight tracking-tight truncate">Assitant Promo erafone</h1>
+          <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1.5 mt-0.5 truncate">
+            <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 inline-block shrink-0"></span>
+            <span id="syncText" class="truncate">Menghubungkan ke Google Drive...</span>
           </p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
-        <button onclick="fetchPromos()" class="px-3 py-2 text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl transition flex items-center gap-1.5 shadow-sm active:scale-95">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="installAppBtn" onclick="triggerInstallApp()" class="px-2.5 sm:px-3 py-2 text-xs font-bold bg-red-600 hover:bg-red-700 text-white rounded-xl transition flex items-center gap-1.5 shadow-sm active:scale-95" title="Install sebagai Aplikasi Desktop / HP">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
+          </svg>
+          <span class="hidden sm:inline">Install App</span>
+        </button>
+        <button onclick="openShareModal()" class="px-2.5 sm:px-3 py-2 text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl transition flex items-center gap-1.5 shadow-sm active:scale-95" title="Share link sinkron ke tim">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z"/>
+          </svg>
+          <span class="hidden sm:inline">Share Tim</span>
+        </button>
+        <button onclick="fetchPromos()" class="px-2.5 sm:px-3 py-2 text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl transition flex items-center gap-1.5 shadow-sm active:scale-95" title="Sync data terbaru">
           <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/>
           </svg>
-          <span class="hidden sm:inline">Sync</span>
+          <span class="hidden md:inline">Sync</span>
         </button>
-        <button onclick="openSettings()" class="px-3 py-2 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-xl transition flex items-center gap-1.5 shadow-sm active:scale-95">
+        <button onclick="openSettings()" class="px-2.5 sm:px-3 py-2 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-xl transition flex items-center gap-1.5 shadow-sm active:scale-95" title="Setting (Password)">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"/>
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/>
           </svg>
           <span class="hidden sm:inline">Setting</span>
         </button>
@@ -274,47 +289,112 @@
     Assitant Promo erafone • Terhubung ke Google Drive &amp; Sheets via Apps Script
   </footer>
 
-  <!-- Modal Setting -->
+  <!-- Modal Share Tim -->
+  <div id="shareModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-fade">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-slate-900 text-base">Share ke Tim</h3>
+          <p class="text-xs text-slate-500">Buka link ini di HP lain langsung otomatis sinkron ke database.</p>
+        </div>
+        <button onclick="closeShareModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 text-lg">&times;</button>
+      </div>
+      <div class="space-y-2">
+        <label class="block text-xs font-bold text-slate-700">Link Sinkron Otomatis</label>
+        <input type="text" id="shareLinkInput" readonly class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 font-mono focus:outline-none" />
+        <p class="text-[11px] text-slate-400">Saat dibuka tim di HP/laptop lain, URL Google Apps Script langsung tersimpan otomatis &amp; sync data terbaru.</p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="copyShareLink()" id="copyShareBtn" class="flex-1 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-sm transition">
+          📋 Copy Link
+        </button>
+        <button onclick="shareToWhatsApp()" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
+          💬 Kirim ke WA
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Panduan Install App (Fallback jika browser belum munculin prompt otomatis) -->
+  <div id="installGuideModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-fade">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-slate-900 text-base">Install ke Desktop / HP</h3>
+        <button onclick="closeInstallGuide()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 text-lg">&times;</button>
+      </div>
+      <div class="space-y-3 text-xs text-slate-600 leading-relaxed">
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+          <p class="font-bold text-slate-800 mb-1">💻 Chrome / Edge (Laptop / PC)</p>
+          <p>Klik ikon <strong>Install / komputer bertanda panah</strong> di ujung kanan address bar, atau menu <strong>⋮ → Simpan dan bagikan → Install halaman sebagai aplikasi</strong>.</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+          <p class="font-bold text-slate-800 mb-1">📱 Android (Chrome)</p>
+          <p>Klik menu <strong>⋮</strong> di kanan atas → <strong>Tambahkan ke layar utama / Install aplikasi</strong>.</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+          <p class="font-bold text-slate-800 mb-1">🍎 iPhone (Safari)</p>
+          <p>Klik ikon <strong>Share (kotak panah ke atas)</strong> → pilih <strong>Add to Home Screen</strong>.</p>
+        </div>
+      </div>
+      <button onclick="closeInstallGuide()" class="w-full py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl">Mengerti</button>
+    </div>
+  </div>
+
+  <!-- Modal Setting (Password Protected) -->
   <div id="settingsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
     <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl space-y-4 animate-fade max-h-[90vh] flex flex-col">
       <div class="flex items-center justify-between shrink-0">
         <div>
           <h3 class="font-extrabold text-slate-900 text-base">Pengaturan Koneksi</h3>
-          <p class="text-xs text-slate-500">Atur Web App URL atau salin script update Google Apps Script.</p>
+          <p class="text-xs text-slate-500">Atur Web App URL, link share tim, atau salin script update Google Apps Script.</p>
         </div>
         <button onclick="closeSettings()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 text-lg">&times;</button>
       </div>
 
-      <!-- Sub-tabs di dalam Modal Setting -->
-      <div class="inline-flex bg-slate-100 p-1 rounded-xl self-start shrink-0">
-        <button type="button" onclick="switchSettingsTab('conn')" id="st-conn" class="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm">Koneksi</button>
-        <button type="button" onclick="switchSettingsTab('script')" id="st-script" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900">Script Update GAS</button>
+      <!-- Lock Screen Password -->
+      <div id="settingsLock" class="space-y-3 py-4">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center text-xl">🔒</div>
+        <p class="text-center text-xs font-semibold text-slate-600">Masukkan password untuk membuka menu Setting</p>
+        <form onsubmit="unlockSettings(event)" class="max-w-xs mx-auto space-y-2.5">
+          <input type="password" id="settingsPwdInput" placeholder="Password Setting" inputmode="numeric" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-center text-sm font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-red-500" required />
+          <p id="settingsPwdError" class="hidden text-center text-[11px] font-bold text-red-600">Password salah, coba lagi.</p>
+          <button type="submit" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-sm">Buka Setting</button>
+        </form>
       </div>
 
-      <!-- Panel Koneksi -->
-      <div id="sp-conn" class="space-y-3 text-sm overflow-y-auto pr-1">
-        <div>
-          <label class="block font-bold text-slate-700 text-xs mb-1.5">Google Apps Script Web App URL</label>
-          <input type="url" id="cfgGasUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-red-500" />
-          <p class="text-[11px] text-slate-400 mt-1.5">Wajib berakhiran <code class="bg-slate-100 px-1 rounded">/exec</code>. Untuk share ke tim, isi <code class="bg-slate-100 px-1 rounded">DEFAULT_GAS_URL</code> langsung di dalam kode <code class="bg-slate-100 px-1 rounded">index.html</code>.</p>
+      <!-- Unlocked Settings Content -->
+      <div id="settingsUnlocked" class="hidden flex-col flex-1 min-h-0 space-y-4">
+        <!-- Sub-tabs di dalam Modal Setting -->
+        <div class="inline-flex bg-slate-100 p-1 rounded-xl self-start shrink-0">
+          <button type="button" onclick="switchSettingsTab('conn')" id="st-conn" class="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm">Koneksi</button>
+          <button type="button" onclick="switchSettingsTab('script')" id="st-script" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900">Script Update GAS</button>
         </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button onclick="closeSettings()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Batal</button>
-          <button onclick="saveSettings()" class="px-5 py-2 text-xs font-bold bg-red-600 hover:bg-red-700 text-white rounded-xl shadow-sm">Simpan &amp; Sync</button>
-        </div>
-      </div>
 
-      <!-- Panel Script Update GAS -->
-      <div id="sp-script" class="hidden space-y-3 overflow-y-auto flex-1 pr-1">
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-2xl p-3">
-          <div class="text-[11px] text-amber-900">
-            <strong>Cara update:</strong> Copy script di bawah → paste di <em>Extensions &gt; Apps Script</em> → <strong>Deploy &gt; Manage deployments &gt; Edit &gt; New version</strong>.
+        <!-- Panel Koneksi -->
+        <div id="sp-conn" class="space-y-3 text-sm overflow-y-auto pr-1">
+          <div>
+            <label class="block font-bold text-slate-700 text-xs mb-1.5">Google Apps Script Web App URL</label>
+            <input type="url" id="cfgGasUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-red-500" />
+            <p class="text-[11px] text-slate-400 mt-1.5">Wajib berakhiran <code class="bg-slate-100 px-1 rounded">/exec</code>. Untuk share ke tim, klik tombol <strong>Share Tim</strong> di header atas.</p>
           </div>
-          <button type="button" onclick="copyGasScript()" id="copyGasBtn" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shrink-0 shadow-sm">
-            📋 Copy Script
-          </button>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeSettings()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Batal</button>
+            <button onclick="saveSettings()" class="px-5 py-2 text-xs font-bold bg-red-600 hover:bg-red-700 text-white rounded-xl shadow-sm">Simpan &amp; Sync</button>
+          </div>
         </div>
-        <textarea id="gasScriptBox" readonly class="w-full h-72 p-3.5 rounded-2xl bg-slate-900 text-emerald-300 font-mono text-[11px] leading-relaxed border border-slate-700 focus:outline-none"></textarea>
+
+        <!-- Panel Script Update GAS -->
+        <div id="sp-script" class="hidden space-y-3 overflow-y-auto flex-1 pr-1">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-2xl p-3">
+            <div class="text-[11px] text-amber-900">
+              <strong>Cara update:</strong> Copy script di bawah → paste di <em>Extensions &gt; Apps Script</em> → Simpan (Ctrl+S) → <strong>Terapkan &gt; Kelola penerapan &gt; Edit &gt; Versi baru</strong>.
+            </div>
+            <button type="button" onclick="copyGasScript()" id="copyGasBtn" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shrink-0 shadow-sm">
+              📋 Copy Script
+            </button>
+          </div>
+          <textarea id="gasScriptBox" readonly class="w-full h-72 p-3.5 rounded-2xl bg-slate-900 text-emerald-300 font-mono text-[11px] leading-relaxed border border-slate-700 focus:outline-none"></textarea>
+        </div>
       </div>
     </div>
   </div>
@@ -345,9 +425,10 @@
 
   <script>
     // =========================================================================
-    // KONFIGURASI DEFAULT (Paste URL Web App Apps Script lo di sini!)
+    // KONFIGURASI DEFAULT & PASSWORD SETTING
     // =========================================================================
     const DEFAULT_GAS_URL = 'GANTI_DENGAN_URL_WEB_APP_APPS_SCRIPT_LO';
+    const SETTINGS_PASSWORD = '1222';
     const MAX_FILE_SIZE_MB = 12;
 
     const GAS_SCRIPT_TEMPLATE = `const FOLDER_ID = 'GANTI_DENGAN_ID_FOLDER_DRIVE_LO';
@@ -382,7 +463,6 @@ function doPost(e) {
     const action = body.action || 'upload';
     const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
 
-    // 1. HAPUS FILE & BARIS SHEET
     if (action === 'delete') {
       const data = sheet.getDataRange().getValues();
       for (let i = 1; i < data.length; i++) {
@@ -403,7 +483,6 @@ function doPost(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
 
-    // 2. TANYA AI PROMO + CEK PERIODE
     if (action === 'ask') {
       const sources = body.sources || [];
       const today = body.today || new Date().toISOString().slice(0, 10);
@@ -422,7 +501,6 @@ function doPost(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
 
-    // 3. UPLOAD FILE KE DRIVE + OCR TAJAM (TULISAN KECIL & PERIODE)
     let fileUrl = '';
     if (body.base64) {
       const folder = DriveApp.getFolderById(FOLDER_ID);
@@ -472,20 +550,154 @@ function doPost(e) {
 }
 
 function callGemini(parts) {
-  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + GEMINI_API_KEY;
-  const res = UrlFetchApp.fetch(url, {
-    method: 'post',
-    contentType: 'application/json',
-    muteHttpExceptions: true,
-    payload: JSON.stringify({ contents: [{ parts: parts }] })
-  });
-  const json = JSON.parse(res.getContentText());
-  if (json.error) throw new Error(json.error.message);
-  return json.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  const models = [GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-2.0-flash'];
+  let lastErr = '';
+
+  for (const model of models) {
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + GEMINI_API_KEY;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = UrlFetchApp.fetch(url, {
+        method: 'post',
+        contentType: 'application/json',
+        muteHttpExceptions: true,
+        payload: JSON.stringify({ contents: [{ parts: parts }] })
+      });
+      const code = res.getResponseCode();
+      const json = JSON.parse(res.getContentText() || '{}');
+
+      if (code >= 200 && code < 300 && !json.error) {
+        return json.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      }
+
+      lastErr = json.error?.message || ('HTTP ' + code);
+      const isOverload = code === 503 || code === 429 || /high demand|overloaded|unavailable/i.test(lastErr);
+      if (!isOverload) throw new Error(lastErr);
+      Utilities.sleep(1200);
+    }
+  }
+  throw new Error(lastErr || 'Semua model sedang sibuk');
 }`;
 
     let promos = [];
     let activeTypeFilter = 'ALL';
+    let deferredInstallPrompt = null;
+
+    // =========================================================================
+    // AUTO-SYNC DARI LINK SHARE (?gas=...)
+    // =========================================================================
+    (function initGasFromQuery() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const sharedGas = params.get('gas');
+        if (sharedGas && /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(sharedGas.trim())) {
+          localStorage.setItem('gas_url', sharedGas.trim());
+        }
+      } catch (_) {}
+    })();
+
+    // =========================================================================
+    // PWA MANIFEST & INSTALL APP (DESKTOP / MOBILE)
+    // =========================================================================
+    (function setupDynamicPWA() {
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#dc2626"/><text x="50%" y="56%" text-anchor="middle" dominant-baseline="middle" font-family="Arial,sans-serif" font-weight="800" font-size="88" fill="#ffffff">EP</text></svg>`;
+      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+
+      const appleIcon = document.createElement('link');
+      appleIcon.rel = 'apple-touch-icon';
+      appleIcon.href = iconUrl;
+      document.head.appendChild(appleIcon);
+
+      const manifest = {
+        name: 'Assitant Promo erafone',
+        short_name: 'Promo erafone',
+        start_url: window.location.href,
+        display: 'standalone',
+        background_color: '#f8fafc',
+        theme_color: '#dc2626',
+        icons: [
+          { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+          { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      const manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = URL.createObjectURL(blob);
+      document.head.appendChild(manifestLink);
+
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        const swCode = `self.addEventListener('fetch', () => {});`;
+        const swBlob = new Blob([swCode], { type: 'application/javascript' });
+        navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+      }
+    })();
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    async function triggerInstallApp() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+      } else {
+        const m = document.getElementById('installGuideModal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+      }
+    }
+
+    function closeInstallGuide() {
+      const m = document.getElementById('installGuideModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // SHARE LINK TIM
+    // =========================================================================
+    function buildShareUrl() {
+      const base = window.location.origin + window.location.pathname;
+      const gas = getGasUrl();
+      if (!gas) return base;
+      return `${base}?gas=${encodeURIComponent(gas)}`;
+    }
+
+    function openShareModal() {
+      const url = getGasUrl();
+      if (!url) {
+        alert('Hubungkan dulu Google Apps Script Web App URL di menu Setting!');
+        return;
+      }
+      document.getElementById('shareLinkInput').value = buildShareUrl();
+      const m = document.getElementById('shareModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeShareModal() {
+      const m = document.getElementById('shareModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    async function copyShareLink() {
+      const input = document.getElementById('shareLinkInput');
+      const btn = document.getElementById('copyShareBtn');
+      try {
+        await navigator.clipboard.writeText(input.value);
+      } catch (_) {
+        input.select();
+        document.execCommand('copy');
+      }
+      const prev = btn.textContent;
+      btn.textContent = '✓ Link Tersalin!';
+      setTimeout(() => { btn.textContent = prev; }, 1800);
+    }
+
+    function shareToWhatsApp() {
+      const link = buildShareUrl();
+      const msg = `Assitant Promo erafone (langsung sinkron otomatis):\n${link}\n\nBuka link ini lalu Add to Home Screen / Install App biar gampang cek promo di toko.`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    }
 
     function getGasUrl() {
       const saved = localStorage.getItem('gas_url');
@@ -507,17 +719,41 @@ function callGemini(parts) {
       });
     }
 
+    // =========================================================================
+    // SETTING DENGAN PASSWORD 1222
+    // =========================================================================
     function openSettings() {
+      document.getElementById('settingsLock').classList.remove('hidden');
+      document.getElementById('settingsUnlocked').classList.add('hidden');
+      document.getElementById('settingsUnlocked').classList.remove('flex');
+      document.getElementById('settingsPwdInput').value = '';
+      document.getElementById('settingsPwdError').classList.add('hidden');
+      const m = document.getElementById('settingsModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      setTimeout(() => document.getElementById('settingsPwdInput').focus(), 100);
+    }
+
+    function unlockSettings(e) {
+      e.preventDefault();
+      const val = document.getElementById('settingsPwdInput').value.trim();
+      if (val !== SETTINGS_PASSWORD) {
+        document.getElementById('settingsPwdError').classList.remove('hidden');
+        document.getElementById('settingsPwdInput').select();
+        return;
+      }
+      document.getElementById('settingsLock').classList.add('hidden');
+      document.getElementById('settingsUnlocked').classList.remove('hidden');
+      document.getElementById('settingsUnlocked').classList.add('flex');
       document.getElementById('cfgGasUrl').value = getGasUrl();
       document.getElementById('gasScriptBox').value = GAS_SCRIPT_TEMPLATE;
       switchSettingsTab('conn');
-      const m = document.getElementById('settingsModal');
-      m.classList.remove('hidden'); m.classList.add('flex');
     }
+
     function closeSettings() {
       const m = document.getElementById('settingsModal');
       m.classList.add('hidden'); m.classList.remove('flex');
     }
+
     function switchSettingsTab(tab) {
       const isConn = tab === 'conn';
       document.getElementById('sp-conn').classList.toggle('hidden', !isConn);
@@ -529,6 +765,7 @@ function callGemini(parts) {
         ? 'px-3.5 py-1.5 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm'
         : 'px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900';
     }
+
     async function copyGasScript() {
       const box = document.getElementById('gasScriptBox');
       const btn = document.getElementById('copyGasBtn');
@@ -542,6 +779,7 @@ function callGemini(parts) {
       btn.textContent = '✓ Tersalin!';
       setTimeout(() => { btn.textContent = prev; }, 1800);
     }
+
     function saveSettings() {
       const url = document.getElementById('cfgGasUrl').value.trim();
       if (url) localStorage.setItem('gas_url', url);
@@ -659,12 +897,12 @@ function callGemini(parts) {
       const txt = document.getElementById('syncText');
 
       if (!url) {
-        dot.className = 'w-2 h-2 rounded-full bg-red-500 inline-block';
+        dot.className = 'w-2 h-2 rounded-full bg-red-500 inline-block shrink-0';
         txt.textContent = 'Belum terhubung (Isi URL di Setting)';
         return;
       }
 
-      dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse inline-block';
+      dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse inline-block shrink-0';
       txt.textContent = 'Menarik data dari Google Sheets...';
 
       try {
@@ -673,14 +911,14 @@ function callGemini(parts) {
         if (json.status === 'ok') {
           promos = (json.data || []).reverse();
           updateStats();
-          dot.className = 'w-2 h-2 rounded-full bg-emerald-500 inline-block';
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-500 inline-block shrink-0';
           txt.textContent = `Terhubung • ${promos.length} promo siap dicari`;
           renderDatabase();
         } else {
           throw new Error(json.message || 'Gagal membaca data');
         }
       } catch (err) {
-        dot.className = 'w-2 h-2 rounded-full bg-red-500 inline-block';
+        dot.className = 'w-2 h-2 rounded-full bg-red-500 inline-block shrink-0';
         txt.textContent = 'Gagal sync: ' + err.message;
       }
     }
