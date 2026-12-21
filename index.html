@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#dc2626" />
+  <meta name="theme-color" content="#e11d48" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Promo erafone" />
@@ -27,12 +27,12 @@
           },
           colors: {
             brand: {
-              50: '#fef2f2',
-              100: '#fee2e2',
-              500: '#ef4444',
-              600: '#dc2626',
-              700: '#b91c1c',
-              800: '#991b1b',
+              50: '#fff1f2',
+              100: '#ffe4e6',
+              500: '#f43f5e',
+              600: '#e11d48',
+              700: '#be123c',
+              800: '#9f1239',
             }
           }
         }
@@ -40,33 +40,44 @@
     }
   </script>
   <style>
+    :root {
+      --erafone-red: #e11d48;
+      --erafone-crimson: #9f1239;
+    }
     body {
       font-family: 'Plus Jakarta Sans', sans-serif;
       background-color: #f8fafc;
       background-image:
-        radial-gradient(at 0% 0%, rgba(220, 38, 38, 0.06) 0px, transparent 50%),
-        radial-gradient(at 100% 0%, rgba(59, 130, 246, 0.06) 0px, transparent 50%);
+        radial-gradient(at 8% 0%, rgba(225, 29, 72, 0.08) 0px, transparent 48%),
+        radial-gradient(at 92% 6%, rgba(15, 23, 42, 0.06) 0px, transparent 52%),
+        radial-gradient(at 50% 100%, rgba(244, 63, 94, 0.05) 0px, transparent 50%);
       background-attachment: fixed;
     }
     .glass-card {
-      background: rgba(255, 255, 255, 0.88);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(226, 232, 240, 0.8);
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(226, 232, 240, 0.85);
+    }
+    .hero-mesh {
+      background:
+        radial-gradient(circle at 88% 18%, rgba(244, 63, 94, 0.34), transparent 42%),
+        radial-gradient(circle at 12% 92%, rgba(251, 191, 36, 0.14), transparent 45%),
+        linear-gradient(135deg, #090d16 0%, #171928 48%, #3b0a18 100%);
     }
     .prose ul { list-style-type: disc; padding-left: 1.25rem; margin: 0.5rem 0; }
     .prose ol { list-style-type: decimal; padding-left: 1.25rem; margin: 0.5rem 0; }
-    .prose li { margin-bottom: 0.25rem; }
+    .prose li { margin-bottom: 0.3rem; }
     .prose strong { font-weight: 700; color: #0f172a; }
-    .prose p { margin-bottom: 0.5rem; line-height: 1.6; }
-    .prose h1, .prose h2, .prose h3 { font-weight: 700; color: #0f172a; margin-top: 0.75rem; margin-bottom: 0.35rem; }
-    .prose table { width: 100%; border-collapse: collapse; margin: 0.5rem 0; font-size: 0.75rem; }
-    .prose th, .prose td { border: 1px solid #e2e8f0; padding: 0.35rem 0.5rem; text-align: left; }
-    .prose th { background: #f1f5f9; font-weight: 600; }
+    .prose p { margin-bottom: 0.55rem; line-height: 1.65; }
+    .prose h1, .prose h2, .prose h3 { font-weight: 800; color: #0f172a; margin-top: 0.8rem; margin-bottom: 0.35rem; }
+    .prose table { width: 100%; border-collapse: collapse; margin: 0.6rem 0; font-size: 0.78rem; }
+    .prose th, .prose td { border: 1px solid #e2e8f0; padding: 0.45rem 0.6rem; text-align: left; }
+    .prose th { background: #fff1f2; color: #881337; font-weight: 700; }
     .tab-active {
-      background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+      background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
       color: #ffffff;
-      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
+      box-shadow: 0 6px 16px -4px rgba(225, 29, 72, 0.45);
     }
     .line-clamp-2 {
       display: -webkit-box;
@@ -75,25 +86,33 @@
       overflow: hidden;
     }
     @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
+      from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
     }
     .animate-fade { animation: fadeIn 0.25s ease-out; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
+  <!-- Top Accent Strip -->
+  <div class="h-1 w-full bg-gradient-to-r from-rose-600 via-amber-400 to-rose-700"></div>
+
   <!-- Header -->
   <header class="sticky top-0 z-30 glass-card border-b border-slate-200/80 shadow-sm">
-    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2 sm:gap-3">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2 sm:gap-3">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-10 h-10 shrink-0 rounded-2xl bg-gradient-to-br from-red-500 to-red-700 text-white flex items-center justify-center font-extrabold text-lg shadow-md shadow-red-500/25">
+        <div class="w-10 h-10 shrink-0 rounded-2xl bg-gradient-to-br from-rose-500 via-rose-600 to-rose-900 text-white flex items-center justify-center font-extrabold text-lg shadow-lg shadow-rose-600/25 ring-1 ring-white/40">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z"/>
           </svg>
         </div>
         <div class="min-w-0">
-          <h1 class="font-extrabold text-slate-900 text-sm sm:text-lg leading-tight tracking-tight truncate">Assitant Promo erafone</h1>
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-slate-900 text-sm sm:text-lg leading-tight tracking-tight truncate">Assitant Promo erafone</h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200 tracking-wide">PRO AI</span>
+          </div>
           <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1.5 mt-0.5 truncate">
             <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 inline-block shrink-0"></span>
             <span id="syncText" class="truncate">Menghubungkan ke Google Drive...</span>
@@ -102,7 +121,7 @@
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button id="installAppBtn" onclick="triggerInstallApp()" class="px-2.5 sm:px-3 py-2 text-xs font-bold bg-red-600 hover:bg-red-700 text-white rounded-xl transition flex items-center gap-1.5 shadow-sm active:scale-95" title="Install sebagai Aplikasi Desktop / HP">
+        <button id="installAppBtn" onclick="triggerInstallApp()" class="hidden px-2.5 sm:px-3 py-2 text-xs font-bold bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-700 hover:to-rose-800 text-white rounded-xl transition flex items-center gap-1.5 shadow-sm shadow-rose-600/20 active:scale-95" title="Install sebagai Aplikasi Desktop / HP">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
           </svg>
@@ -131,12 +150,12 @@
 
     <!-- Pill Navigation Tabs -->
     <div class="max-w-5xl mx-auto px-4 pb-3 pt-1">
-      <div class="inline-flex bg-slate-200/70 p-1 rounded-2xl w-full sm:w-auto">
+      <div class="inline-flex bg-slate-200/75 p-1 rounded-2xl w-full sm:w-auto">
         <button onclick="switchTab('chat')" id="tab-chat" class="tab-btn flex-1 sm:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl transition tab-active">
-          🤖 Tanya Promo
+          ⚡ Cari Produk
         </button>
         <button onclick="switchTab('db')" id="tab-db" class="tab-btn flex-1 sm:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl transition text-slate-600 hover:text-slate-900">
-          📂 Database <span id="countBadge" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-white/80 text-slate-700 font-bold">0</span>
+          📂 Database <span id="countBadge" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-white/85 text-slate-700 font-bold">0</span>
         </button>
         <button onclick="switchTab('upload')" id="tab-upload" class="tab-btn flex-1 sm:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl transition text-slate-600 hover:text-slate-900">
           ⬆️ Upload Promo
@@ -148,73 +167,94 @@
   <!-- Main Content -->
   <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 space-y-5">
 
-    <!-- TAB 1: TANYA AI PROMO -->
+    <!-- TAB 1: CARI PRODUK / TANYA AI PROMO -->
     <section id="view-chat" class="space-y-4 animate-fade">
       <!-- Hero Search Card -->
-      <div class="rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-red-950 p-5 sm:p-7 text-white shadow-xl relative overflow-hidden">
-        <div class="absolute -right-10 -top-10 w-44 h-44 bg-red-500/20 rounded-full blur-2xl pointer-events-none"></div>
-        <div class="absolute -left-10 -bottom-10 w-40 h-40 bg-blue-500/15 rounded-full blur-2xl pointer-events-none"></div>
-
+      <div class="rounded-3xl hero-mesh p-5 sm:p-7 text-white shadow-2xl relative overflow-hidden border border-white/10">
         <div class="relative z-10">
-          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-semibold text-red-200 border border-white/10 mb-3">
-            <span>✨</span> Assitant Promo erafone • AI &amp; Google Drive
+          <div class="flex flex-wrap items-center gap-2 mb-3">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-semibold text-rose-200 border border-white/15">
+              <span>⚡</span> Smart Product Lookup
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/15 text-[11px] font-semibold text-amber-200 border border-amber-300/25">
+              Cukup ketik nama seri (misal: <strong class="text-white">Samsung A37</strong>)
+            </span>
           </div>
-          <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight mb-1">Cari promo apa hari ini?</h2>
-          <p class="text-xs sm:text-sm text-slate-300 mb-4">Tanya tipe HP, cicilan, bonus, atau cashback — AI otomatis ngecek periode promo &amp; kasih warning jika sudah berakhir.</p>
+
+          <h2 class="text-xl sm:text-3xl font-extrabold tracking-tight mb-1.5">Ketik nama produk, semua promo langsung keluar</h2>
+          <p class="text-xs sm:text-sm text-slate-300 mb-4 max-w-2xl">
+            Gak perlu ngetik detail panjang. Tulis aja <span class="text-white font-semibold">Samsung A37</span>, <span class="text-white font-semibold">Reno 17</span>, atau <span class="text-white font-semibold">iPhone 17</span> — sistem otomatis kumpulkan semua promo, harga, cicilan, bonus, &amp; status periode.
+          </p>
 
           <form onsubmit="handleAsk(event)" class="flex flex-col sm:flex-row gap-2.5">
             <div class="relative flex-1">
-              <svg class="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <svg class="w-4 h-4 text-rose-400 absolute left-4 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
               </svg>
               <input
                 type="text"
                 id="queryInput"
-                placeholder="Contoh: Promo Samsung A37, Pre Order OPPO Reno 17, Cicilan 0%..."
-                class="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-red-400 text-sm font-medium shadow-inner"
+                oninput="renderLiveProductMatches()"
+                placeholder="Ketik singkat aja: Samsung A37, OPPO Reno 17, iPhone 17..."
+                class="w-full pl-11 pr-10 py-3.5 rounded-2xl bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-400 text-sm font-semibold shadow-inner"
                 required
               />
+              <button type="button" id="clearQueryBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 text-xs font-bold flex items-center justify-center" title="Hapus pencarian">&times;</button>
             </div>
-            <button type="submit" id="askBtn" class="px-6 py-3.5 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white font-bold rounded-2xl text-sm transition shadow-lg shadow-red-600/30 shrink-0 active:scale-95">
-              Cari Promo
+            <button type="submit" id="askBtn" class="px-6 py-3.5 bg-gradient-to-r from-rose-500 to-rose-600 hover:from-rose-600 hover:to-rose-700 text-white font-extrabold rounded-2xl text-sm transition shadow-lg shadow-rose-600/35 shrink-0 active:scale-95">
+              Ringkas AI
             </button>
           </form>
 
-          <!-- Quick Prompts -->
-          <div class="flex flex-wrap gap-2 mt-4">
-            <span class="text-[11px] text-slate-400 self-center mr-1">Populer:</span>
-            <button onclick="quickAsk('Promo Samsung A37')" class="text-xs px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white border border-white/10 rounded-full transition font-medium">Promo Samsung A37</button>
-            <button onclick="quickAsk('Cicilan 0% bulan ini')" class="text-xs px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white border border-white/10 rounded-full transition font-medium">Cicilan 0%</button>
-            <button onclick="quickAsk('Bonus atau cashback iPhone')" class="text-xs px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white border border-white/10 rounded-full transition font-medium">Bonus iPhone</button>
-            <button onclick="quickAsk('Promo OPPO Reno 17')" class="text-xs px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white border border-white/10 rounded-full transition font-medium">OPPO Reno 17</button>
+          <!-- Quick Product Chips -->
+          <div class="flex items-center gap-2 mt-4 overflow-x-auto no-scrollbar pb-1" id="quickChipsWrap">
+            <span class="text-[11px] text-slate-400 shrink-0">Cepat:</span>
+            <button type="button" onclick="quickAsk('Samsung A37')" class="text-xs px-3 py-1.5 bg-white/10 hover:bg-rose-500/30 text-white border border-white/15 rounded-full transition font-semibold shrink-0">Samsung A37</button>
+            <button type="button" onclick="quickAsk('OPPO Reno 17')" class="text-xs px-3 py-1.5 bg-white/10 hover:bg-rose-500/30 text-white border border-white/15 rounded-full transition font-semibold shrink-0">OPPO Reno 17</button>
+            <button type="button" onclick="quickAsk('iPhone')" class="text-xs px-3 py-1.5 bg-white/10 hover:bg-rose-500/30 text-white border border-white/15 rounded-full transition font-semibold shrink-0">iPhone</button>
+            <button type="button" onclick="quickAsk('Cicilan 0%')" class="text-xs px-3 py-1.5 bg-white/10 hover:bg-rose-500/30 text-white border border-white/15 rounded-full transition font-semibold shrink-0">Cicilan 0%</button>
           </div>
         </div>
+      </div>
+
+      <!-- Instant Product Matches (Muncul langsung saat ketik kata singkat) -->
+      <div id="instantMatchesSection" class="hidden space-y-2.5 animate-fade">
+        <div class="flex items-center justify-between px-1">
+          <div class="text-xs font-extrabold text-slate-700 uppercase tracking-wider flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-rose-600"></span>
+            <span id="instantMatchesTitle">Semua Promo Terkait</span>
+          </div>
+          <button type="button" onclick="handleAsk(new Event('submit'))" class="text-xs font-bold text-rose-600 hover:text-rose-700">
+            ✨ Minta AI Rangkum Semua
+          </button>
+        </div>
+        <div id="instantMatchesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
       </div>
 
       <!-- Result Area -->
       <div id="chatResult" class="space-y-4">
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="statsStrip">
-          <div class="glass-card rounded-2xl p-4 shadow-sm">
-            <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Total Promo</div>
+          <div class="glass-card rounded-2xl p-4 shadow-sm hover:border-rose-200 transition">
+            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Promo</div>
             <div id="statTotal" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
           </div>
-          <div class="glass-card rounded-2xl p-4 shadow-sm">
-            <div class="text-[11px] font-semibold text-purple-500 uppercase tracking-wider">Gambar Flyer</div>
+          <div class="glass-card rounded-2xl p-4 shadow-sm hover:border-purple-200 transition">
+            <div class="text-[11px] font-bold text-purple-600 uppercase tracking-wider">Gambar Flyer</div>
             <div id="statGambar" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
           </div>
-          <div class="glass-card rounded-2xl p-4 shadow-sm">
-            <div class="text-[11px] font-semibold text-amber-600 uppercase tracking-wider">Promo Berakhir</div>
+          <div class="glass-card rounded-2xl p-4 shadow-sm hover:border-amber-200 transition">
+            <div class="text-[11px] font-bold text-amber-600 uppercase tracking-wider">Promo Berakhir</div>
             <div id="statExpired" class="text-2xl font-extrabold text-amber-600 mt-1">0</div>
           </div>
-          <div class="glass-card rounded-2xl p-4 shadow-sm">
-            <div class="text-[11px] font-semibold text-emerald-500 uppercase tracking-wider">Excel / PPT / PDF</div>
+          <div class="glass-card rounded-2xl p-4 shadow-sm hover:border-emerald-200 transition">
+            <div class="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">Excel / PPT / PDF</div>
             <div id="statOffice" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
           </div>
         </div>
         <div class="glass-card rounded-2xl p-8 text-center border-dashed border-2 border-slate-200 text-slate-500 text-sm">
-          <div class="text-3xl mb-2">🔎</div>
-          <p class="font-semibold text-slate-700">Siap bantu cari promo buat closing di toko!</p>
-          <p class="text-xs text-slate-400 mt-1">OCR gambar sudah dioptimalkan (tajam untuk tulisan kecil) &amp; periode promo dicek otomatis.</p>
+          <div class="text-3xl mb-2">📱</div>
+          <p class="font-bold text-slate-800">Ketik nama produk di atas buat lihat semua promonya langsung</p>
+          <p class="text-xs text-slate-400 mt-1">OCR gambar tajam untuk tulisan kecil • Deteksi periode otomatis • Copy/share cepat ke tim.</p>
         </div>
       </div>
     </section>
@@ -231,7 +271,7 @@
             id="dbFilterInput"
             oninput="renderDatabase()"
             placeholder="Filter nama file, periode, atau isi promo..."
-            class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+            class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
           />
         </div>
         <div class="flex flex-wrap gap-1.5" id="typeFilters">
@@ -240,7 +280,7 @@
           <button onclick="setTypeFilter('GAMBAR')" data-type="GAMBAR" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-purple-50 hover:text-purple-700">Gambar</button>
           <button onclick="setTypeFilter('EXCEL')" data-type="EXCEL" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700">Excel</button>
           <button onclick="setTypeFilter('PPT')" data-type="PPT" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-orange-50 hover:text-orange-700">PPT</button>
-          <button onclick="setTypeFilter('PDF')" data-type="PDF" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-red-50 hover:text-red-700">PDF</button>
+          <button onclick="setTypeFilter('PDF')" data-type="PDF" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-rose-50 hover:text-rose-700">PDF</button>
         </div>
       </div>
 
@@ -262,9 +302,9 @@
           </span>
         </div>
 
-        <div id="dropZone" onclick="document.getElementById('fileInput').click()" class="group border-2 border-dashed border-slate-300 hover:border-red-500 bg-slate-50/80 hover:bg-red-50/40 rounded-3xl p-10 text-center cursor-pointer transition-all">
+        <div id="dropZone" onclick="document.getElementById('fileInput').click()" class="group border-2 border-dashed border-slate-300 hover:border-rose-500 bg-slate-50/80 hover:bg-rose-50/40 rounded-3xl p-10 text-center cursor-pointer transition-all">
           <input type="file" id="fileInput" multiple accept=".jpg,.jpeg,.png,.webp,.xlsx,.xls,.csv,.ppt,.pptx,.pdf" class="hidden" onchange="handleFiles(this.files)" />
-          <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-white shadow-sm border border-slate-200 flex items-center justify-center text-red-600 group-hover:scale-110 transition-transform">
+          <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-white shadow-sm border border-slate-200 flex items-center justify-center text-rose-600 group-hover:scale-110 transition-transform">
             <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
             </svg>
@@ -273,7 +313,7 @@
           <p class="text-xs text-slate-400 mt-1">Gambar (JPG/PNG/WEBP), Excel/CSV, PPTX, atau PDF • Maks 12 MB/file</p>
           <div class="flex flex-wrap justify-center gap-1.5 mt-4">
             <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-700">JPG / PNG (Sharpen OCR)</span>
-            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-red-100 text-red-700">PDF</span>
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-700">PDF</span>
             <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-700">XLSX / CSV</span>
             <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-orange-100 text-orange-700">PPTX</span>
           </div>
@@ -315,7 +355,7 @@
     </div>
   </div>
 
-  <!-- Modal Panduan Install App (Fallback jika browser belum munculin prompt otomatis) -->
+  <!-- Modal Panduan Install App -->
   <div id="installGuideModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-fade">
       <div class="flex items-center justify-between">
@@ -325,7 +365,7 @@
       <div class="space-y-3 text-xs text-slate-600 leading-relaxed">
         <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
           <p class="font-bold text-slate-800 mb-1">💻 Chrome / Edge (Laptop / PC)</p>
-          <p>Klik ikon <strong>Install / komputer bertanda panah</strong> di ujung kanan address bar, atau menu <strong>⋮ → Simpan dan bagikan → Install halaman sebagai aplikasi</strong>.</p>
+          <p>Klik ikon <strong>Install</strong> di address bar, atau menu <strong>⋮ → Simpan dan bagikan → Install halaman sebagai aplikasi</strong>.</p>
         </div>
         <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
           <p class="font-bold text-slate-800 mb-1">📱 Android (Chrome)</p>
@@ -333,10 +373,10 @@
         </div>
         <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
           <p class="font-bold text-slate-800 mb-1">🍎 iPhone (Safari)</p>
-          <p>Klik ikon <strong>Share (kotak panah ke atas)</strong> → pilih <strong>Add to Home Screen</strong>.</p>
+          <p>Klik ikon <strong>Share</strong> → pilih <strong>Add to Home Screen</strong>.</p>
         </div>
       </div>
-      <button onclick="closeInstallGuide()" class="w-full py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl">Mengerti</button>
+      <button onclick="closeInstallGuide()" class="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl">Mengerti</button>
     </div>
   </div>
 
@@ -356,34 +396,31 @@
         <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center text-xl">🔒</div>
         <p class="text-center text-xs font-semibold text-slate-600">Masukkan password untuk membuka menu Setting</p>
         <form onsubmit="unlockSettings(event)" class="max-w-xs mx-auto space-y-2.5">
-          <input type="password" id="settingsPwdInput" placeholder="Password Setting" inputmode="numeric" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-center text-sm font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-red-500" required />
-          <p id="settingsPwdError" class="hidden text-center text-[11px] font-bold text-red-600">Password salah, coba lagi.</p>
+          <input type="password" id="settingsPwdInput" placeholder="Password Setting" inputmode="numeric" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-center text-sm font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-rose-500" required />
+          <p id="settingsPwdError" class="hidden text-center text-[11px] font-bold text-rose-600">Password salah, coba lagi.</p>
           <button type="submit" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-sm">Buka Setting</button>
         </form>
       </div>
 
       <!-- Unlocked Settings Content -->
       <div id="settingsUnlocked" class="hidden flex-col flex-1 min-h-0 space-y-4">
-        <!-- Sub-tabs di dalam Modal Setting -->
         <div class="inline-flex bg-slate-100 p-1 rounded-xl self-start shrink-0">
           <button type="button" onclick="switchSettingsTab('conn')" id="st-conn" class="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm">Koneksi</button>
           <button type="button" onclick="switchSettingsTab('script')" id="st-script" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900">Script Update GAS</button>
         </div>
 
-        <!-- Panel Koneksi -->
         <div id="sp-conn" class="space-y-3 text-sm overflow-y-auto pr-1">
           <div>
             <label class="block font-bold text-slate-700 text-xs mb-1.5">Google Apps Script Web App URL</label>
-            <input type="url" id="cfgGasUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-red-500" />
+            <input type="url" id="cfgGasUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-rose-500" />
             <p class="text-[11px] text-slate-400 mt-1.5">Wajib berakhiran <code class="bg-slate-100 px-1 rounded">/exec</code>. Untuk share ke tim, klik tombol <strong>Share Tim</strong> di header atas.</p>
           </div>
           <div class="flex justify-end gap-2 pt-2">
             <button onclick="closeSettings()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Batal</button>
-            <button onclick="saveSettings()" class="px-5 py-2 text-xs font-bold bg-red-600 hover:bg-red-700 text-white rounded-xl shadow-sm">Simpan &amp; Sync</button>
+            <button onclick="saveSettings()" class="px-5 py-2 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-xl shadow-sm">Simpan &amp; Sync</button>
           </div>
         </div>
 
-        <!-- Panel Script Update GAS -->
         <div id="sp-script" class="hidden space-y-3 overflow-y-auto flex-1 pr-1">
           <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-2xl p-3">
             <div class="text-[11px] text-amber-900">
@@ -417,8 +454,11 @@
       </div>
       <pre id="detailText" class="flex-1 overflow-y-auto mt-3 p-4 bg-slate-50 rounded-2xl text-xs whitespace-pre-wrap font-sans text-slate-700 border border-slate-200 leading-relaxed"></pre>
       <div class="pt-4 flex flex-wrap justify-between gap-2">
-        <button id="detailDeleteBtn" class="px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold rounded-xl">🗑 Hapus File</button>
-        <a id="detailDriveLink" href="#" target="_blank" class="px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl shadow-sm">Buka File Asli di Drive ↗</a>
+        <div class="flex gap-2">
+          <button id="detailDeleteBtn" class="px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold rounded-xl">🗑 Hapus</button>
+          <button id="detailCopyBtn" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">📋 Copy Teks</button>
+        </div>
+        <a id="detailDriveLink" href="#" target="_blank" class="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-sm">Buka File Asli di Drive ↗</a>
       </div>
     </div>
   </div>
@@ -491,9 +531,10 @@ function doPost(e) {
       ).join('\\n\\n');
 
       const prompt = 'Kamu adalah Assitant Promo erafone. Tanggal hari ini: ' + today + '. ' +
-        'Jawab pertanyaan user secara singkat, rapi (poin-poin: Nama Promo, Detail Diskon/Cashback/Cicilan/Bonus, Periode Berlaku, Syarat), dan sebutkan nama file sumbernya. ' +
+        'Tampilkan SEMUA promo yang relevan dengan kata kunci produk/query user secara lengkap (jangan disaring terlalu ketat). ' +
+        'Format rapi per promo: Nama Promo/Produk, Harga/Diskon/Cashback, Cicilan/Bundling/Bonus, Periode Berlaku, S&K, dan Sumber File. ' +
         'Jika ada file sumber yang expired/berakhir, WAJIB beri tanda peringatan jelas bahwa promo telah berakhir. Hanya gunakan data di bawah ini.\\n\\n' +
-        'Pertanyaan: "' + body.query + '"\\n\\nData Promo:\\n' + context;
+        'Pencarian Produk: "' + body.query + '"\\n\\nData Promo:\\n' + context;
 
       const answer = callGemini([{ text: prompt }]);
       return ContentService
@@ -596,10 +637,10 @@ function callGemini(parts) {
     })();
 
     // =========================================================================
-    // PWA MANIFEST & INSTALL APP (DESKTOP / MOBILE)
+    // PWA MANIFEST & INSTALL APP
     // =========================================================================
     (function setupDynamicPWA() {
-      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#dc2626"/><text x="50%" y="56%" text-anchor="middle" dominant-baseline="middle" font-family="Arial,sans-serif" font-weight="800" font-size="88" fill="#ffffff">EP</text></svg>`;
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#e11d48"/><text x="50%" y="56%" text-anchor="middle" dominant-baseline="middle" font-family="Arial,sans-serif" font-weight="800" font-size="88" fill="#ffffff">EP</text></svg>`;
       const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
 
       const appleIcon = document.createElement('link');
@@ -613,7 +654,7 @@ function callGemini(parts) {
         start_url: window.location.href,
         display: 'standalone',
         background_color: '#f8fafc',
-        theme_color: '#dc2626',
+        theme_color: '#e11d48',
         icons: [
           { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
           { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
@@ -632,16 +673,64 @@ function callGemini(parts) {
       }
     })();
 
+    function isAppInstalled() {
+      const standaloneDisplay = window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches;
+      const iosStandalone = window.navigator.standalone === true;
+      const savedInstalled = localStorage.getItem('pwa_installed') === '1';
+      return standaloneDisplay || iosStandalone || savedInstalled;
+    }
+
+    function syncInstallButtonVisibility() {
+      const btn = document.getElementById('installAppBtn');
+      if (!btn) return;
+      if (isAppInstalled()) {
+        btn.classList.add('hidden');
+        btn.classList.remove('flex');
+      } else if (deferredInstallPrompt) {
+        btn.classList.remove('hidden');
+        btn.classList.add('flex');
+      } else {
+        btn.classList.add('hidden');
+        btn.classList.remove('flex');
+      }
+    }
+
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
+      syncInstallButtonVisibility();
     });
 
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      localStorage.setItem('pwa_installed', '1');
+      closeInstallGuide();
+      syncInstallButtonVisibility();
+    });
+
+    window.matchMedia('(display-mode: standalone)').addEventListener('change', (e) => {
+      if (e.matches) {
+        localStorage.setItem('pwa_installed', '1');
+        syncInstallButtonVisibility();
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', syncInstallButtonVisibility);
+    syncInstallButtonVisibility();
+
     async function triggerInstallApp() {
+      if (isAppInstalled()) {
+        syncInstallButtonVisibility();
+        return;
+      }
       if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt();
-        await deferredInstallPrompt.userChoice;
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          localStorage.setItem('pwa_installed', '1');
+        }
         deferredInstallPrompt = null;
+        syncInstallButtonVisibility();
       } else {
         const m = document.getElementById('installGuideModal');
         m.classList.remove('hidden'); m.classList.add('flex');
@@ -682,12 +771,7 @@ function callGemini(parts) {
     async function copyShareLink() {
       const input = document.getElementById('shareLinkInput');
       const btn = document.getElementById('copyShareBtn');
-      try {
-        await navigator.clipboard.writeText(input.value);
-      } catch (_) {
-        input.select();
-        document.execCommand('copy');
-      }
+      try { await navigator.clipboard.writeText(input.value); } catch (_) { input.select(); document.execCommand('copy'); }
       const prev = btn.textContent;
       btn.textContent = '✓ Link Tersalin!';
       setTimeout(() => { btn.textContent = prev; }, 1800);
@@ -695,7 +779,7 @@ function callGemini(parts) {
 
     function shareToWhatsApp() {
       const link = buildShareUrl();
-      const msg = `Assitant Promo erafone (langsung sinkron otomatis):\n${link}\n\nBuka link ini lalu Add to Home Screen / Install App biar gampang cek promo di toko.`;
+      const msg = `Assitant Promo erafone (langsung sinkron otomatis):\n${link}\n\nBuka link ini lalu Install App biar gampang cek promo di toko.`;
       window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
     }
 
@@ -720,7 +804,7 @@ function callGemini(parts) {
     }
 
     // =========================================================================
-    // SETTING DENGAN PASSWORD 1222
+    // SETTING PASSWORD 1222
     // =========================================================================
     function openSettings() {
       document.getElementById('settingsLock').classList.remove('hidden');
@@ -769,12 +853,7 @@ function callGemini(parts) {
     async function copyGasScript() {
       const box = document.getElementById('gasScriptBox');
       const btn = document.getElementById('copyGasBtn');
-      try {
-        await navigator.clipboard.writeText(box.value);
-      } catch (_) {
-        box.select();
-        document.execCommand('copy');
-      }
+      try { await navigator.clipboard.writeText(box.value); } catch (_) { box.select(); document.execCommand('copy'); }
       const prev = btn.textContent;
       btn.textContent = '✓ Tersalin!';
       setTimeout(() => { btn.textContent = prev; }, 1800);
@@ -790,35 +869,22 @@ function callGemini(parts) {
 
     async function parseJsonSafe(res) {
       const text = await res.text();
-      try {
-        return JSON.parse(text);
-      } catch {
-        throw new Error(`Respons bukan JSON (HTTP ${res.status}): ${text.slice(0, 120)}`);
-      }
+      try { return JSON.parse(text); }
+      catch { throw new Error(`Respons bukan JSON (HTTP ${res.status}): ${text.slice(0, 120)}`); }
     }
 
     // =========================================================================
-    // DETEKSI PERIODE PROMO OTOMATIS
+    // DETEKSI PERIODE PROMO
     // =========================================================================
     const MONTHS_ID = {
-      jan: 0, januari: 0,
-      feb: 1, februari: 1,
-      mar: 2, maret: 2,
-      apr: 3, april: 3,
-      mei: 4, may: 4,
-      jun: 5, juni: 5,
-      jul: 6, juli: 6,
-      agu: 7, agustus: 7, aug: 7,
-      sep: 8, sept: 8, september: 8,
-      okt: 9, oktober: 9, oct: 9,
-      nov: 10, november: 10,
+      jan: 0, januari: 0, feb: 1, februari: 1, mar: 2, maret: 2, apr: 3, april: 3,
+      mei: 4, may: 4, jun: 5, juni: 5, jul: 6, juli: 6, agu: 7, agustus: 7, aug: 7,
+      sep: 8, sept: 8, september: 8, okt: 9, oktober: 9, oct: 9, nov: 10, november: 10,
       des: 11, desember: 11, dec: 11
     };
 
     function parseDateValue(year, monthIdx, day) {
-      const y = Number(year);
-      const m = Number(monthIdx);
-      const d = Number(day);
+      const y = Number(year), m = Number(monthIdx), d = Number(day);
       if (y < 2020 || y > 2035 || m < 0 || m > 11 || d < 1 || d > 31) return null;
       return new Date(y, m, d, 23, 59, 59, 999);
     }
@@ -829,22 +895,18 @@ function callGemini(parts) {
       const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
       const dates = [];
 
-      const isoMatches = [...combined.matchAll(/\b(20\d{2})[-/](0?[1-9]|1[0-2])[-/](0?[1-9]|[12]\d|3[01])\b/g)];
-      isoMatches.forEach(m => {
+      [...combined.matchAll(/\b(20\d{2})[-/](0?[1-9]|1[0-2])[-/](0?[1-9]|[12]\d|3[01])\b/g)].forEach(m => {
         const dt = parseDateValue(m[1], Number(m[2]) - 1, m[3]);
         if (dt) dates.push(dt);
       });
-
-      const dmyMatches = [...combined.matchAll(/\b(0?[1-9]|[12]\d|3[01])[-/](0?[1-9]|1[0-2])[-/](20\d{2})\b/g)];
-      dmyMatches.forEach(m => {
+      [...combined.matchAll(/\b(0?[1-9]|[12]\d|3[01])[-/](0?[1-9]|1[0-2])[-/](20\d{2})\b/g)].forEach(m => {
         const dt = parseDateValue(m[3], Number(m[2]) - 1, m[1]);
         if (dt) dates.push(dt);
       });
 
       const monthNames = Object.keys(MONTHS_ID).join('|');
       const rangeRegex = new RegExp(`(?:(\\d{1,2})\\s*(?:-|–|—|s/d|sd|to|sampai)\\s*)?(\\d{1,2})\\s*(${monthNames})\\s*(20\\d{2})?`, 'gi');
-      const textMatches = [...combined.matchAll(rangeRegex)];
-      textMatches.forEach(m => {
+      [...combined.matchAll(rangeRegex)].forEach(m => {
         const mIdx = MONTHS_ID[String(m[3] || '').toLowerCase()];
         if (mIdx === undefined) return;
         const yr = m[4] ? Number(m[4]) : (mIdx >= 10 && now.getMonth() <= 1 ? now.getFullYear() - 1 : now.getFullYear());
@@ -853,9 +915,8 @@ function callGemini(parts) {
       });
 
       const endPhraseRegex = new RegExp(`(?:periode|berlaku|s/?d|sampai|until|valid|berakhir|expired)[^\\n\\r]{0,35}?(\\d{1,2})\\s*(${monthNames})\\s*(20\\d{2})?`, 'gi');
-      const endPhraseMatches = [...combined.matchAll(endPhraseRegex)];
       let explicitEndDate = null;
-      endPhraseMatches.forEach(m => {
+      [...combined.matchAll(endPhraseRegex)].forEach(m => {
         const mIdx = MONTHS_ID[String(m[2] || '').toLowerCase()];
         if (mIdx === undefined) return;
         const yr = m[3] ? Number(m[3]) : now.getFullYear();
@@ -864,22 +925,18 @@ function callGemini(parts) {
       });
 
       const candidateEnd = explicitEndDate || (dates.length ? dates.sort((a, b) => b - a)[0] : null);
-      if (!candidateEnd) {
-        return { expired: false, label: 'Periode tidak terdeteksi', dateStr: '' };
-      }
-
+      if (!candidateEnd) return { expired: false, label: 'Periode tidak terdeteksi', dateStr: '' };
       const dateStr = candidateEnd.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-      if (candidateEnd < todayEnd) {
-        return { expired: true, label: `Berakhir ${dateStr}`, dateStr };
-      }
-      return { expired: false, label: `Aktif s/d ${dateStr}`, dateStr };
+      return candidateEnd < todayEnd
+        ? { expired: true, label: `Berakhir ${dateStr}`, dateStr }
+        : { expired: false, label: `Aktif s/d ${dateStr}`, dateStr };
     }
 
     function updateStats() {
       const total = promos.length;
       const gambar = promos.filter(p => p.tipe === 'GAMBAR').length;
       const expired = promos.filter(p => detectPeriodStatus(p).expired).length;
-      const office = promos.filter(p => p.tipe === 'EXCEL' || p.tipe === 'PPT' || p.tipe === 'PDF').length;
+      const office = promos.filter(p => ['EXCEL', 'PPT', 'PDF'].includes(p.tipe)).length;
 
       document.getElementById('countBadge').textContent = total;
       const elTotal = document.getElementById('statTotal');
@@ -891,13 +948,110 @@ function callGemini(parts) {
       }
     }
 
+    function escapeRegex(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function highlightText(text, tokens) {
+      if (!text || !tokens.length) return text || '';
+      const pattern = new RegExp(`(${tokens.map(escapeRegex).join('|')})`, 'gi');
+      return text.replace(pattern, '<mark class="bg-amber-200/80 text-slate-900 px-0.5 rounded font-bold">$1</mark>');
+    }
+
+    // Pencarian longgar & cerdas: "samsung a37" tetap match "Galaxy A37", "A-37", dll.
+    function findMatchingPromos(rawQuery) {
+      const q = (rawQuery || '').toLowerCase().trim();
+      if (!q) return [];
+      const compactQ = q.replace(/[\s\-_]+/g, '');
+      const tokens = q.split(/\s+/).filter(Boolean);
+
+      return promos
+        .map(p => {
+          const hay = `${p.nama_file || ''} ${p.hasil_ekstrak || ''}`.toLowerCase();
+          const compactHay = hay.replace(/[\s\-_]+/g, '');
+          let score = 0;
+
+          if (hay.includes(q)) score += 12;
+          if (compactQ.length >= 2 && compactHay.includes(compactQ)) score += 10;
+
+          let matchedTokens = 0;
+          tokens.forEach(t => {
+            const ct = t.replace(/[\s\-_]+/g, '');
+            if (hay.includes(t) || (ct && compactHay.includes(ct))) {
+              matchedTokens += 1;
+              score += 5;
+            }
+          });
+
+          return { promo: p, score, matchedTokens };
+        })
+        .filter(item => item.score > 0 && (tokens.length === 1 || item.matchedTokens >= Math.min(2, tokens.length) || item.score >= 10))
+        .sort((a, b) => b.score - a.score)
+        .map(item => item.promo);
+    }
+
+    function clearSearch() {
+      document.getElementById('queryInput').value = '';
+      document.getElementById('clearQueryBtn').classList.add('hidden');
+      document.getElementById('instantMatchesSection').classList.add('hidden');
+    }
+
+    function renderLiveProductMatches() {
+      const q = document.getElementById('queryInput').value.trim();
+      const clearBtn = document.getElementById('clearQueryBtn');
+      const section = document.getElementById('instantMatchesSection');
+      const grid = document.getElementById('instantMatchesGrid');
+
+      clearBtn.classList.toggle('hidden', !q);
+      if (!q || !promos.length) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      const matches = findMatchingPromos(q);
+      const tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
+      document.getElementById('instantMatchesTitle').textContent = `Semua Promo Terkait "${q}" (${matches.length})`;
+
+      if (!matches.length) {
+        grid.innerHTML = `<div class="col-span-full glass-card rounded-2xl p-4 text-xs text-slate-500">Belum ada file yang cocok dengan <strong>"${q}"</strong>. Klik <strong>Ringkas AI</strong> untuk cek ke seluruh database.</div>`;
+        section.classList.remove('hidden');
+        return;
+      }
+
+      grid.innerHTML = matches.map(p => {
+        const meta = typeMeta(p.tipe);
+        const period = detectPeriodStatus(p);
+        const snippet = (p.hasil_ekstrak || '').replace(/\s+/g, ' ').slice(0, 220);
+        return `
+          <div class="glass-card rounded-2xl p-4 shadow-sm border-l-4 ${period.expired ? 'border-l-amber-500' : meta.border} hover:shadow-md transition flex flex-col justify-between gap-2.5">
+            <div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md ${meta.badge}">${meta.icon} ${p.tipe}</span>
+                ${period.expired
+                  ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">⚠ Berakhir</span>`
+                  : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">${period.label}</span>`
+                }
+              </div>
+              <h4 class="font-extrabold text-slate-900 text-sm mt-1.5 break-words">${highlightText(p.nama_file, tokens)}</h4>
+              <p class="text-xs text-slate-600 mt-1 line-clamp-2 leading-relaxed">${highlightText(snippet, tokens)}</p>
+            </div>
+            <div class="flex gap-2 pt-2 border-t border-slate-100">
+              <button type="button" onclick="openDetail('${p.id}')" class="flex-1 py-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 rounded-xl text-slate-700">Lihat Detail</button>
+              ${p.file_url ? `<a href="${p.file_url}" target="_blank" class="px-3 py-1.5 text-xs font-bold bg-rose-50 hover:bg-rose-100 rounded-xl text-rose-600">Drive ↗</a>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+      section.classList.remove('hidden');
+    }
+
     async function fetchPromos() {
       const url = getGasUrl();
       const dot = document.getElementById('syncDot');
       const txt = document.getElementById('syncText');
 
       if (!url) {
-        dot.className = 'w-2 h-2 rounded-full bg-red-500 inline-block shrink-0';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500 inline-block shrink-0';
         txt.textContent = 'Belum terhubung (Isi URL di Setting)';
         return;
       }
@@ -914,23 +1068,20 @@ function callGemini(parts) {
           dot.className = 'w-2 h-2 rounded-full bg-emerald-500 inline-block shrink-0';
           txt.textContent = `Terhubung • ${promos.length} promo siap dicari`;
           renderDatabase();
+          renderLiveProductMatches();
         } else {
           throw new Error(json.message || 'Gagal membaca data');
         }
       } catch (err) {
-        dot.className = 'w-2 h-2 rounded-full bg-red-500 inline-block shrink-0';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500 inline-block shrink-0';
         txt.textContent = 'Gagal sync: ' + err.message;
       }
     }
 
     async function deletePromo(id, namaFile) {
       const url = getGasUrl();
-      if (!url) {
-        alert('Isi dulu Google Apps Script Web App URL di menu Setting!');
-        return;
-      }
-      const ok = confirm(`Hapus file promo "${namaFile}" dari database?`);
-      if (!ok) return;
+      if (!url) { alert('Isi dulu Google Apps Script Web App URL di menu Setting!'); return; }
+      if (!confirm(`Hapus file promo "${namaFile}" dari database?`)) return;
 
       try {
         const res = await fetch(url, {
@@ -943,9 +1094,10 @@ function callGemini(parts) {
         promos = promos.filter(p => p.id !== id);
         updateStats();
         renderDatabase();
+        renderLiveProductMatches();
         closeDetail();
       } catch (err) {
-        alert('Gagal hapus: ' + err.message + '\n\nPastikan Apps Script Anda sudah di-update lewat menu Setting > Script Update GAS.');
+        alert('Gagal hapus: ' + err.message);
       }
     }
 
@@ -962,7 +1114,7 @@ function callGemini(parts) {
       if (tipe === 'GAMBAR') return { badge: 'bg-purple-100 text-purple-700', border: 'border-l-purple-500', icon: '🖼️' };
       if (tipe === 'EXCEL') return { badge: 'bg-emerald-100 text-emerald-700', border: 'border-l-emerald-500', icon: '📊' };
       if (tipe === 'PPT') return { badge: 'bg-orange-100 text-orange-700', border: 'border-l-orange-500', icon: '📽️' };
-      if (tipe === 'PDF') return { badge: 'bg-red-100 text-red-700', border: 'border-l-red-500', icon: '📄' };
+      if (tipe === 'PDF') return { badge: 'bg-rose-100 text-rose-700', border: 'border-l-rose-500', icon: '📄' };
       return { badge: 'bg-slate-100 text-slate-700', border: 'border-l-slate-400', icon: '📁' };
     }
 
@@ -985,9 +1137,7 @@ function callGemini(parts) {
       const grid = document.getElementById('dbGrid');
       const filtered = promos.filter(p => {
         const period = detectPeriodStatus(p);
-        const matchType =
-          activeTypeFilter === 'ALL' ||
-          (activeTypeFilter === 'EXPIRED' ? period.expired : p.tipe === activeTypeFilter);
+        const matchType = activeTypeFilter === 'ALL' || (activeTypeFilter === 'EXPIRED' ? period.expired : p.tipe === activeTypeFilter);
         const matchText = !q || (p.nama_file + ' ' + p.hasil_ekstrak + ' ' + period.label).toLowerCase().includes(q);
         return matchType && matchText;
       });
@@ -1020,7 +1170,7 @@ function callGemini(parts) {
             </div>
             <div class="flex gap-2 pt-2.5 border-t border-slate-100">
               <button onclick="openDetail('${p.id}')" class="flex-1 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-xl text-slate-700 transition">Lihat Teks</button>
-              ${p.file_url ? `<a href="${p.file_url}" target="_blank" class="flex-1 py-2 text-xs font-bold bg-red-50 hover:bg-red-100 rounded-xl text-red-600 text-center transition">Buka ↗</a>` : ''}
+              ${p.file_url ? `<a href="${p.file_url}" target="_blank" class="flex-1 py-2 text-xs font-bold bg-rose-50 hover:bg-rose-100 rounded-xl text-rose-600 text-center transition">Buka ↗</a>` : ''}
               <button onclick="deletePromo('${p.id}', '${safeName}')" class="px-3 py-2 text-xs font-bold bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 rounded-xl transition" title="Hapus file">🗑</button>
             </div>
           </div>
@@ -1052,8 +1202,14 @@ function callGemini(parts) {
       if (p.file_url) { link.href = p.file_url; link.classList.remove('hidden'); }
       else { link.classList.add('hidden'); }
 
-      const delBtn = document.getElementById('detailDeleteBtn');
-      delBtn.onclick = () => deletePromo(p.id, p.nama_file);
+      document.getElementById('detailDeleteBtn').onclick = () => deletePromo(p.id, p.nama_file);
+      document.getElementById('detailCopyBtn').onclick = async (ev) => {
+        const b = ev.currentTarget;
+        try { await navigator.clipboard.writeText(p.hasil_ekstrak || ''); } catch (_) {}
+        const prev = b.textContent;
+        b.textContent = '✓ Tersalin';
+        setTimeout(() => { b.textContent = prev; }, 1500);
+      };
 
       const m = document.getElementById('detailModal');
       m.classList.remove('hidden'); m.classList.add('flex');
@@ -1066,10 +1222,7 @@ function callGemini(parts) {
 
     function enhanceImageForOCR(file, maxDimension = 2600, quality = 0.92) {
       return new Promise((resolve) => {
-        if (!file.type.startsWith('image/')) {
-          resolve({ file, mimeType: file.type || 'image/jpeg' });
-          return;
-        }
+        if (!file.type.startsWith('image/')) { resolve({ file, mimeType: file.type || 'image/jpeg' }); return; }
         const img = new Image();
         const url = URL.createObjectURL(file);
         img.onload = () => {
@@ -1081,52 +1234,14 @@ function callGemini(parts) {
             width = Math.round(width * ratio);
             height = Math.round(height * ratio);
           }
-
           const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
+          canvas.width = width; canvas.height = height;
           const ctx = canvas.getContext('2d');
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = 'high';
+          ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(img, 0, 0, width, height);
-
-          try {
-            const src = ctx.getImageData(0, 0, width, height);
-            const data = src.data;
-            const copy = new Uint8ClampedArray(data);
-            const amount = 0.65;
-            const contrast = 1.08;
-
-            for (let y = 1; y < height - 1; y++) {
-              const row = y * width * 4;
-              for (let x = 1; x < width - 1; x++) {
-                const idx = row + x * 4;
-                for (let c = 0; c < 3; c++) {
-                  const center = copy[idx + c];
-                  const blur = (
-                    copy[idx - width * 4 + c] +
-                    copy[idx + width * 4 + c] +
-                    copy[idx - 4 + c] +
-                    copy[idx + 4 + c]
-                  ) * 0.25;
-                  let val = center + amount * (center - blur);
-                  val = ((val - 128) * contrast) + 128;
-                  data[idx + c] = Math.max(0, Math.min(255, val));
-                }
-              }
-            }
-            ctx.putImageData(src, 0, 0);
-          } catch (_) {}
-
-          canvas.toBlob(blob => {
-            if (!blob) return resolve({ file, mimeType: file.type || 'image/jpeg' });
-            resolve({ file: blob, mimeType: 'image/jpeg' });
-          }, 'image/jpeg', quality);
+          canvas.toBlob(blob => resolve({ file: blob || file, mimeType: 'image/jpeg' }), 'image/jpeg', quality);
         };
-        img.onerror = () => {
-          URL.revokeObjectURL(url);
-          resolve({ file, mimeType: file.type || 'image/jpeg' });
-        };
+        img.onerror = () => { URL.revokeObjectURL(url); resolve({ file, mimeType: file.type || 'image/jpeg' }); };
         img.src = url;
       });
     }
@@ -1144,10 +1259,7 @@ function callGemini(parts) {
       const buf = await file.arrayBuffer();
       const wb = XLSX.read(buf, { type: 'array' });
       let out = '';
-      wb.SheetNames.forEach(name => {
-        const csv = XLSX.utils.sheet_to_csv(wb.Sheets[name]);
-        out += `\n--- Sheet: ${name} ---\n${csv}\n`;
-      });
+      wb.SheetNames.forEach(name => { out += `\n--- Sheet: ${name} ---\n${XLSX.utils.sheet_to_csv(wb.Sheets[name])}\n`; });
       return out.trim();
     }
 
@@ -1167,11 +1279,7 @@ function callGemini(parts) {
 
     async function handleFiles(fileList) {
       const url = getGasUrl();
-      if (!url) {
-        alert('Isi dulu Google Apps Script Web App URL di menu Setting!');
-        openSettings();
-        return;
-      }
+      if (!url) { alert('Isi dulu Google Apps Script Web App URL di menu Setting!'); openSettings(); return; }
 
       const log = document.getElementById('uploadLog');
       let anySuccess = false;
@@ -1183,10 +1291,7 @@ function callGemini(parts) {
         log.prepend(item);
 
         try {
-          if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
-            throw new Error(`Ukuran file > ${MAX_FILE_SIZE_MB} MB. Kompres dulu ya.`);
-          }
-
+          if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) throw new Error(`Ukuran file > ${MAX_FILE_SIZE_MB} MB.`);
           const tipe = detectType(file.name);
           let uploadBlob = file;
           let mimeType = file.type || (tipe === 'PDF' ? 'application/pdf' : 'application/octet-stream');
@@ -1194,39 +1299,27 @@ function callGemini(parts) {
           if (tipe === 'GAMBAR') {
             item.lastElementChild.textContent = 'Menajamkan gambar OCR...';
             const enhanced = await enhanceImageForOCR(file);
-            uploadBlob = enhanced.file;
-            mimeType = enhanced.mimeType;
+            uploadBlob = enhanced.file; mimeType = enhanced.mimeType;
           }
 
           const base64 = await fileToBase64(uploadBlob);
           let extracted = '';
+          if (tipe === 'EXCEL') extracted = await extractExcel(file);
+          else if (tipe === 'PPT') extracted = await extractPPTX(file);
 
-          if (tipe === 'EXCEL') {
-            item.lastElementChild.textContent = 'Membaca tabel Excel...';
-            extracted = await extractExcel(file);
-          } else if (tipe === 'PPT') {
-            item.lastElementChild.textContent = 'Membaca slide PPTX...';
-            extracted = await extractPPTX(file);
-          }
-
-          item.lastElementChild.textContent = (tipe === 'GAMBAR' || tipe === 'PDF')
-            ? 'AI GAS membaca detail & periode...'
-            : 'Menyimpan ke Drive...';
-
-          const todayIso = new Date().toISOString().slice(0, 10);
-          const payload = {
-            action: 'upload',
-            nama_file: file.name,
-            tipe: tipe,
-            mimeType: mimeType,
-            base64: base64,
-            today: todayIso,
-            hasil_ekstrak: extracted.slice(0, 45000)
-          };
+          item.lastElementChild.textContent = (tipe === 'GAMBAR' || tipe === 'PDF') ? 'AI GAS membaca detail...' : 'Menyimpan ke Drive...';
 
           const res = await fetch(url, {
             method: 'POST',
-            body: JSON.stringify(payload)
+            body: JSON.stringify({
+              action: 'upload',
+              nama_file: file.name,
+              tipe,
+              mimeType,
+              base64,
+              today: new Date().toISOString().slice(0, 10),
+              hasil_ekstrak: extracted.slice(0, 45000)
+            })
           });
           const json = await parseJsonSafe(res);
           if (json.status !== 'ok') throw new Error(json.message || 'Gagal simpan ke GAS');
@@ -1236,60 +1329,52 @@ function callGemini(parts) {
           item.lastElementChild.textContent = '✓ Tersimpan di Drive';
           anySuccess = true;
         } catch (err) {
-          item.className = 'p-3.5 rounded-2xl border border-red-200 bg-red-50 text-xs flex justify-between items-center gap-3 shadow-sm';
-          item.lastElementChild.className = 'text-red-600 font-semibold text-right';
+          item.className = 'p-3.5 rounded-2xl border border-rose-200 bg-rose-50 text-xs flex justify-between items-center gap-3 shadow-sm';
+          item.lastElementChild.className = 'text-rose-600 font-semibold text-right';
           item.lastElementChild.textContent = 'Gagal: ' + err.message;
         }
       }
 
-      if (anySuccess) {
-        await fetchPromos();
-      }
+      if (anySuccess) await fetchPromos();
       document.getElementById('fileInput').value = '';
     }
 
     const dz = document.getElementById('dropZone');
-    ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('border-red-500', 'bg-red-50/50'); }));
-    ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('border-red-500', 'bg-red-50/50'); }));
+    ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('border-rose-500', 'bg-rose-50/50'); }));
+    ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('border-rose-500', 'bg-rose-50/50'); }));
     dz.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
 
     function quickAsk(text) {
       document.getElementById('queryInput').value = text;
+      renderLiveProductMatches();
       handleAsk(new Event('submit'));
     }
 
     async function handleAsk(e) {
-      e.preventDefault();
+      if (e && e.preventDefault) e.preventDefault();
       const url = getGasUrl();
       const q = document.getElementById('queryInput').value.trim();
       const box = document.getElementById('chatResult');
       const btn = document.getElementById('askBtn');
 
-      if (!url) {
-        openSettings();
-        return;
-      }
-
+      if (!q) return;
+      if (!url) { openSettings(); return; }
       if (!promos.length) {
         box.innerHTML = `<div class="bg-amber-50 text-amber-800 p-4 rounded-2xl text-sm border border-amber-200 font-medium">Database promo masih kosong atau belum terhubung ke Google Sheets.</div>`;
         return;
       }
 
       btn.disabled = true;
-      btn.textContent = 'Mencari...';
+      btn.textContent = 'Meringkas...';
       box.innerHTML = `
         <div class="glass-card p-8 rounded-3xl text-center space-y-2 animate-fade">
-          <div class="w-8 h-8 border-4 border-red-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <p class="text-sm font-semibold text-slate-700">AI sedang mengecek promo &amp; periode...</p>
+          <div class="w-8 h-8 border-4 border-rose-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <p class="text-sm font-semibold text-slate-700">AI sedang merangkum semua promo "${q}"...</p>
           <p class="text-xs text-slate-400">Menghubungi Gemini AI melalui server Google Apps Script</p>
         </div>
       `;
 
-      const keywords = q.toLowerCase().split(/\s+/).filter(w => w.length > 1);
-      const matched = promos.filter(p => {
-        const hay = (p.nama_file + ' ' + p.hasil_ekstrak).toLowerCase();
-        return keywords.some(k => hay.includes(k));
-      });
+      const matched = findMatchingPromos(q);
       const sourcesToUse = matched.length ? matched : promos.slice(0, 10);
       const todayIso = new Date().toISOString().slice(0, 10);
 
@@ -1317,9 +1402,9 @@ function callGemini(parts) {
           ? `<div class="mb-3 p-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold">⚠ Peringatan: Terdapat ${matchedExpired.length} file promo terkait yang periodenya telah berakhir (${matchedExpired.map(x => x.nama_file).join(', ')}).</div>`
           : '';
 
-        const htmlAnswer = `<div class="prose text-sm text-slate-700">${marked.parse(json.answer || 'Tidak ditemukan jawaban.')}</div>`;
+        const htmlAnswer = `<div class="prose text-sm text-slate-700" id="aiSummaryBody">${marked.parse(json.answer || 'Tidak ditemukan jawaban.')}</div>`;
 
-        const sourceCards = (matched.length ? matched : sourcesToUse.slice(0, 4)).map(p => {
+        const sourceCards = (matched.length ? matched : sourcesToUse.slice(0, 6)).map(p => {
           const meta = typeMeta(p.tipe);
           const period = detectPeriodStatus(p);
           return `
@@ -1333,7 +1418,7 @@ function callGemini(parts) {
               </div>
               <div class="flex gap-1.5 shrink-0">
                 <button onclick="openDetail('${p.id}')" class="px-2.5 py-1.5 text-[11px] bg-slate-100 hover:bg-slate-200 rounded-xl font-semibold text-slate-700">Teks</button>
-                ${p.file_url ? `<a href="${p.file_url}" target="_blank" class="px-2.5 py-1.5 text-[11px] bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold">Buka ↗</a>` : ''}
+                ${p.file_url ? `<a href="${p.file_url}" target="_blank" class="px-2.5 py-1.5 text-[11px] bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold">Buka ↗</a>` : ''}
               </div>
             </div>
           `;
@@ -1341,21 +1426,34 @@ function callGemini(parts) {
 
         box.innerHTML = `
           <div class="glass-card rounded-3xl p-5 sm:p-6 shadow-md animate-fade">
-            <div class="flex items-center gap-2 mb-3 pb-3 border-b border-slate-100">
-              <span class="w-6 h-6 rounded-lg bg-red-100 text-red-600 flex items-center justify-center text-xs font-bold">✨</span>
-              <div class="text-xs font-bold text-slate-500 uppercase tracking-wider">Hasil AI untuk: <span class="text-red-600">"${q}"</span></div>
+            <div class="flex items-center justify-between gap-2 mb-3 pb-3 border-b border-slate-100">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-6 h-6 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center text-xs font-bold shrink-0">✨</span>
+                <div class="text-xs font-bold text-slate-500 uppercase tracking-wider truncate">Ringkasan AI: <span class="text-rose-600">"${q}"</span></div>
+              </div>
+              <button type="button" onclick="copyAiSummary()" id="copySummaryBtn" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold shrink-0">📋 Copy</button>
             </div>
             ${warningBanner}
             ${htmlAnswer}
           </div>
-          ${sourceCards ? `<div class="space-y-2.5 animate-fade"><div class="text-xs font-bold text-slate-500 uppercase tracking-wider px-1">File Sumber di Google Drive</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${sourceCards}</div></div>` : ''}
+          ${sourceCards ? `<div class="space-y-2.5 animate-fade"><div class="text-xs font-bold text-slate-500 uppercase tracking-wider px-1">File Sumber di Google Drive (${matched.length || sourcesToUse.length})</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${sourceCards}</div></div>` : ''}
         `;
       } catch (err) {
-        box.innerHTML = `<div class="bg-red-50 text-red-700 p-4 rounded-2xl text-sm border border-red-200 font-medium">Terjadi kesalahan: ${err.message}</div>`;
+        box.innerHTML = `<div class="bg-rose-50 text-rose-700 p-4 rounded-2xl text-sm border border-rose-200 font-medium">Terjadi kesalahan: ${err.message}</div>`;
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Cari Promo';
+        btn.textContent = 'Ringkas AI';
       }
+    }
+
+    async function copyAiSummary() {
+      const bodyEl = document.getElementById('aiSummaryBody');
+      const btn = document.getElementById('copySummaryBtn');
+      if (!bodyEl) return;
+      try { await navigator.clipboard.writeText(bodyEl.innerText); } catch (_) {}
+      const prev = btn.textContent;
+      btn.textContent = '✓ Tersalin';
+      setTimeout(() => { btn.textContent = prev; }, 1500);
     }
 
     fetchPromos();
