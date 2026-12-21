@@ -51,22 +51,23 @@
     }
     body {
       font-family: 'Plus Jakarta Sans', sans-serif;
-      background-color: #0b1120;
+      background-color: #120c10;
       background-image:
-        radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.22) 0px, transparent 42%),
-        radial-gradient(circle at 86% 12%, rgba(139, 92, 246, 0.28) 0px, transparent 45%),
-        radial-gradient(circle at 75% 85%, rgba(99, 102, 241, 0.22) 0px, transparent 45%),
-        radial-gradient(circle at 20% 82%, rgba(30, 64, 175, 0.28) 0px, transparent 48%),
-        linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+        radial-gradient(circle at 14% 16%, rgba(225, 29, 72, 0.16) 0px, transparent 44%),
+        radial-gradient(circle at 86% 14%, rgba(245, 158, 11, 0.11) 0px, transparent 42%),
+        radial-gradient(circle at 72% 86%, rgba(159, 18, 57, 0.18) 0px, transparent 48%),
+        radial-gradient(circle at 22% 84%, rgba(120, 53, 15, 0.12) 0px, transparent 45%),
+        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
       background-size: auto, auto, auto, auto, 42px 42px, 42px 42px;
       background-attachment: fixed;
     }
     .glass-card {
-      background: rgba(255, 255, 255, 0.94);
+      background: rgba(255, 255, 255, 0.97);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(226, 232, 240, 0.85);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      overflow: hidden;
     }
     .hero-mesh {
       background:
@@ -80,9 +81,49 @@
     .prose strong { font-weight: 700; color: #0f172a; }
     .prose p { margin-bottom: 0.55rem; line-height: 1.65; }
     .prose h1, .prose h2, .prose h3 { font-weight: 800; color: #0f172a; margin-top: 0.8rem; margin-bottom: 0.35rem; }
-    .prose table { width: 100%; border-collapse: collapse; margin: 0.6rem 0; font-size: 0.78rem; }
-    .prose th, .prose td { border: 1px solid #e2e8f0; padding: 0.45rem 0.6rem; text-align: left; }
-    .prose th { background: #fff1f2; color: #881337; font-weight: 700; }
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      margin: 0.75rem 0;
+      background: #ffffff;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .prose table {
+      width: 100%;
+      min-width: 560px;
+      border-collapse: separate;
+      border-spacing: 0;
+      margin: 0;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: #0f172a;
+      background: #ffffff;
+    }
+    .prose th, .prose td {
+      border-bottom: 1px solid #e2e8f0;
+      border-right: 1px solid #f1f5f9;
+      padding: 0.55rem 0.7rem;
+      text-align: left;
+      vertical-align: top;
+      color: #0f172a;
+      background: #ffffff;
+    }
+    .prose th:last-child, .prose td:last-child { border-right: 0; }
+    .prose tr:last-child td { border-bottom: 0; }
+    .prose th {
+      background: #fff1f2;
+      color: #881337;
+      font-weight: 800;
+      white-space: nowrap;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    .prose tbody tr:nth-child(even) td { background: #f8fafc; }
+    .prose tbody tr:hover td { background: #fff1f2; }
     .tab-active {
       background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
       color: #ffffff;
@@ -106,10 +147,10 @@
 <body class="text-slate-800 min-h-screen flex flex-col">
 
   <!-- Top Accent Strip -->
-  <div class="h-1 w-full bg-gradient-to-r from-sky-400 via-indigo-500 to-purple-500"></div>
+  <div class="h-1 w-full bg-gradient-to-r from-rose-500 via-amber-400 to-rose-700"></div>
 
   <!-- Header -->
-  <header class="sticky top-0 z-30 glass-card border-b border-slate-200/80 shadow-sm">
+  <header class="sticky top-0 z-30 border-b border-rose-950/70 shadow-xl" style="background: linear-gradient(135deg, #2a060f 0%, #5c0d20 38%, #7f142c 72%, #3b0815 100%);">
     <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2 sm:gap-3">
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-10 h-10 shrink-0 rounded-2xl bg-gradient-to-br from-rose-500 via-rose-600 to-rose-900 text-white flex items-center justify-center font-extrabold text-lg shadow-lg shadow-rose-600/25 ring-1 ring-white/40">
@@ -119,10 +160,11 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="font-extrabold text-slate-900 text-sm sm:text-lg leading-tight tracking-tight truncate">Assistant Promo erafone</h1>
-            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200 tracking-wide">PRO AI v2</span>
+            <span class="text-white font-extrabold text-sm sm:text-base leading-tight tracking-tight">Assistant Promo</span>
+            <img src="data:image/webp;base64,UklGRpQFAABXRUJQVlA4IIgFAABQGgCdASp+ADgAPok8m0qlIyIhpRM6EKARCWwAyjoQXv5afnfyH5fro6Ow6LGQ2zP7DeoD9df2d94//XdQB/Tv8h1pPoH/sz6aX7efCX+5HpMarn4r6i3RR+jj6389w47Vm7tcX4WNJfM/8mH1B7B6OP526acVEoO4sUTD3+eEvpqxtKfe5acmTcWLow1hippF/C1DLvdtMIX92laodxvHO1SeNcE3or/RR2cczPuUlAJVhQsEhLIJObLcLX1kkmp53g4vxu45hi94EXdR1Jwd9Ln1XKYAJa4FrjAA/tld5fvuywrCba+cd2L1+8BbYLiX5C1EikWpYOaXpBfeeO/rvgR5hG7/3rp7959mV5x6GejuMKqZfvjmcSSAZi5d+7vmi4Hv7hQCe0lB2BAwSdu0kKpuOiEifWmgl7JDlgzWuu9u1bj2ZJRXB7cqDkYPfkE6oUUdEgXqFmPJlhw4Tp4QDZVUdrnPt63HrES8wnh54Qxxm6wFGTaR2tR8U/QI0OiLCwUgETurY2Yi182c2aRwM9u6hhTyTu7UQdx5kZaujtjENlk6zTvkW/+eZR1AZZAhP5fhP/wVC2zNwx43t/vZec/T4K7C8PsufNI8vFDPkbwSmFTpDSAiAvxnZ+z8VtzOn6iDbsF/m/1+GVJ8dnMPP4L2LLlfkVGsr6rYJZjEmxZso2WeTEktNYlog6LC5N34ecblMblE/ObDulHDm+k9AyYxGQVMVF0eUCUR+telOA6hYeFwE57OGkHs8c/rIFKoat09QbIyIoWalDYiQkS530o91bdrVQw0pP8qx3iOP7ov8PkMDuwR2cgUNgS7m/WDA+RKwOWmbW0tPD2XRk0s+YeXGMNEpuF9uHD5Y4if/7/zkPmOBdveIgLcyG35Fi35vSBXBvTLd32cceewEo74j+NrDpu/8On5V2iYD/qqNtceo0EGkH0/b77knLYuzE1EhP6XPgQ+fv4VQE3pUHvC4JZ6S6sV8Jxmr7LoNmt/x/5hAN7iUaejlPo7bNExFmE/2z/lsaJCMoxEvkJkbUfU6OMDNRVEmy6w5lZQlR+zMSjf3+HLqAi10D5eV4P/yGdUR1hjtMA72LgKbsOUqWRq15cxa+azedF7saKkYetU/rK8wLE4PSQ468y5RPgMfB8+3uNblH1+Yj09XQ/VYxfFG/hmE7B5+6kS0r9Gc/o4MIE+RBOsVJsIqz8ZuyhQcWg2knt4bEZfl/tZwJ046sIeTILEe9yByhEQhd2sDdYg7xPkmMkiW6CRtdS3ybkHrAPTmDIv5c3fiq5O/t99ahzP7sf1wl2fK/X834mvhkuXMwbGRxgR36ZtnO4OT9QSWXzynlI5n62gkVAaVqILOqrxf8kjIvd2/tv+dg1rCdZcGPedRiNi1J7X1t5Wfv4LXluqBsqBG+5pKzykz58uRFxOE5Rhpgtm+pCOpVemPxYT/97I4X6br1u/T2eqPwsRvMegyx/C3n//bIbHnczn2IeX+PQT0/QYlMv+/CSHEb/3kQnfLoURZ+QqaGMfPCVdJ3CNzDO2WjNjMDwMatK00U3RF5R7LPMi/P7A6+/NqiEzaDXZfolnTBTRSIPwP+LZ38zistE5IEbVeqhHOrJEf83RrzQ/4oSP8Z+ErzMEBy0mbQ29wXr/vBE/NQ8fB0x8uJZ1VRn+dorBtaf9XDaMJgE3gzn9tmi2ZPJBftydSdMYvM0lYdlOEq5dVu+Y+lViHMgQH2O87rC1amHaPaV6q/rUaDOzfL6R2ESPTuJW2MzItk7kWjQ8JL7vBQGeEEKgOHoKDfh6JRKk3nMI6rhYv+P7OcgRSAKcAv2tvodVLTriVqEZQk5ZZpLAJAwqAnxWvt1L4FpD5tHJPR5f7sR+uUv3ZqOz+19QAAA=" alt="erafone" class="h-6 sm:h-7 w-auto rounded-md shadow-sm shrink-0" />
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-white/15 text-rose-100 border border-white/25 tracking-wide">PRO AI v2</span>
           </div>
-          <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1.5 mt-0.5 truncate">
+          <p class="text-[11px] font-medium text-rose-100/85 flex items-center gap-1.5 mt-0.5 truncate">
             <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 inline-block shrink-0"></span>
             <span id="syncText" class="truncate">Menghubungkan ke Google Drive...</span>
           </p>
@@ -136,19 +178,19 @@
           </svg>
           <span class="hidden sm:inline">Install App</span>
         </button>
-        <button onclick="openShareModal()" class="px-2.5 sm:px-3 py-2 text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl transition flex items-center gap-1.5 shadow-sm active:scale-95" title="Share link sinkron ke tim">
+        <button onclick="openShareModal()" class="px-2.5 sm:px-3 py-2 text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 border border-emerald-300/35 rounded-xl transition flex items-center gap-1.5 shadow-sm active:scale-95" title="Share link sinkron ke tim">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z"/>
           </svg>
           <span class="hidden sm:inline">Share Tim</span>
         </button>
-        <button onclick="fetchPromos()" class="px-2.5 sm:px-3 py-2 text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl transition flex items-center gap-1.5 shadow-sm active:scale-95" title="Sync data terbaru">
+        <button onclick="fetchPromos()" class="px-2.5 sm:px-3 py-2 text-xs font-semibold bg-white/12 hover:bg-white/20 text-white border border-white/20 rounded-xl transition flex items-center gap-1.5 shadow-sm active:scale-95" title="Sync data terbaru">
           <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/>
           </svg>
           <span class="hidden md:inline">Sync</span>
         </button>
-        <button onclick="openSettings()" class="px-2.5 sm:px-3 py-2 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-xl transition flex items-center gap-1.5 shadow-sm active:scale-95" title="Setting (Password)">
+        <button onclick="openSettings()" class="px-2.5 sm:px-3 py-2 text-xs font-semibold bg-black/35 hover:bg-black/50 text-white border border-white/15 rounded-xl transition flex items-center gap-1.5 shadow-sm active:scale-95" title="Setting (Password)">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/>
           </svg>
@@ -159,14 +201,14 @@
 
     <!-- Pill Navigation Tabs -->
     <div class="max-w-5xl mx-auto px-4 pb-3 pt-1">
-      <div class="inline-flex bg-slate-200/75 p-1 rounded-2xl w-full sm:w-auto">
-        <button onclick="switchTab('chat')" id="tab-chat" class="tab-btn flex-1 sm:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl transition tab-active">
+      <div class="inline-flex bg-black/30 border border-white/15 p-1 rounded-2xl w-full sm:w-auto">
+        <button onclick="switchTab('chat')" id="tab-chat" class="tab-btn flex-1 sm:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl transition text-white tab-active">
           ⚡ Cari Produk
         </button>
-        <button onclick="switchTab('db')" id="tab-db" class="tab-btn flex-1 sm:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl transition text-slate-600 hover:text-slate-900">
-          📂 Database <span id="countBadge" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-white/85 text-slate-700 font-bold">0</span>
+        <button onclick="switchTab('db')" id="tab-db" class="tab-btn flex-1 sm:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl transition text-white hover:text-white">
+          📂 Database <span id="countBadge" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-white text-slate-800 font-bold">0</span>
         </button>
-        <button onclick="switchTab('upload')" id="tab-upload" class="tab-btn flex-1 sm:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl transition text-slate-600 hover:text-slate-900">
+        <button onclick="switchTab('upload')" id="tab-upload" class="tab-btn flex-1 sm:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl transition text-white hover:text-white">
           ⬆️ Upload Promo
         </button>
       </div>
@@ -184,15 +226,11 @@
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-semibold text-rose-200 border border-white/15">
               <span>⚡</span> Smart Section Search
             </span>
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/15 text-[11px] font-semibold text-amber-200 border border-amber-300/25">
-              PDF Tebal? Tetap kebaca sampai halaman belakang
-            </span>
+
           </div>
 
           <h2 class="text-xl sm:text-3xl font-extrabold tracking-tight mb-1.5">Ketik nama produk, semua promo langsung keluar</h2>
-          <p class="text-xs sm:text-sm text-slate-300 mb-4 max-w-2xl">
-            Cukup tulis <span class="text-white font-semibold">Samsung A37</span>, <span class="text-white font-semibold">S26 FE</span>, atau <span class="text-white font-semibold">Tab S11</span> — sistem otomatis menyisir setiap halaman/bagian relevan di database tanpa memotong teks di awal file.
-          </p>
+
 
           <form onsubmit="handleAsk(event)" class="flex flex-col sm:flex-row gap-2.5">
             <div class="relative flex-1">
@@ -347,7 +385,7 @@
   </main>
 
   <footer class="max-w-5xl w-full mx-auto px-4 py-4 text-center text-[11px] text-slate-300/90">
-    Assistant Promo erafone v2 • Terhubung ke Google Drive &amp; Sheets via Apps Script
+    Assistant Promo erafone v2
   </footer>
 
   <!-- Modal Share Tim -->
@@ -427,7 +465,7 @@
       <div id="settingsUnlocked" class="hidden flex-col flex-1 min-h-0 space-y-4">
         <div class="inline-flex bg-slate-100 p-1 rounded-xl self-start shrink-0">
           <button type="button" onclick="switchSettingsTab('conn')" id="st-conn" class="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm">Koneksi</button>
-          <button type="button" onclick="switchSettingsTab('script')" id="st-script" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900">Script Update GAS</button>
+          <button type="button" onclick="switchSettingsTab('script')" id="st-script" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg text-rose-100/80 hover:text-white">Script Update GAS</button>
         </div>
 
         <div id="sp-conn" class="space-y-3 text-sm overflow-y-auto pr-1">
@@ -445,7 +483,7 @@
         <div id="sp-script" class="hidden space-y-3 overflow-y-auto flex-1 pr-1">
           <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-2xl p-3">
             <div class="text-[11px] text-amber-900">
-              <strong>Cara update:</strong> Copy script di bawah → paste di <em>Extensions &gt; Apps Script</em> → Simpan (Ctrl+S) → <strong>Terapkan &gt; Kelola penerapan &gt; Edit &gt; Versi baru</strong>.
+              <strong>Cara update:</strong> Copy script → paste di <em>Apps Script</em> → isi <code class="bg-amber-100 px-1 rounded">GEMINI_API_KEY</code> di <em>Setelan Projek &gt; Properti Skrip</em> → <strong>Terapkan &gt; Kelola penerapan &gt; Edit &gt; Versi baru</strong>.
             </div>
             <button type="button" onclick="copyGasScript()" id="copyGasBtn" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shrink-0 shadow-sm">
               📋 Copy Script
@@ -495,8 +533,12 @@
     const MAX_AI_CONTEXT_PER_FILE = 12000;
 
     const GAS_SCRIPT_TEMPLATE = `const FOLDER_ID = 'GANTI_DENGAN_ID_FOLDER_DRIVE_LO';
-const GEMINI_API_KEY = 'GANTI_DENGAN_GEMINI_API_KEY_LO';
 const GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
+function getGeminiApiKey_() {
+  const props = PropertiesService.getScriptProperties();
+  return props.getProperty('GEMINI_API_KEY') || '';
+}
 
 function doGet(e) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
@@ -613,11 +655,16 @@ function doPost(e) {
 }
 
 function callGemini(parts) {
-  const models = [GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-2.0-flash'];
+  const apiKey = getGeminiApiKey_();
+  if (!apiKey) {
+    throw new Error('GEMINI_API_KEY belum diset di Script Properties Apps Script.');
+  }
+
+  const models = [GEMINI_MODEL, 'gemini-2.0-flash-lite'];
   let lastErr = '';
 
   for (const model of models) {
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + GEMINI_API_KEY;
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(apiKey);
     for (let attempt = 0; attempt < 2; attempt++) {
       const res = UrlFetchApp.fetch(url, {
         method: 'post',
@@ -633,8 +680,11 @@ function callGemini(parts) {
       }
 
       lastErr = json.error?.message || ('HTTP ' + code);
+      if (code === 400 && /API key not valid/i.test(lastErr)) {
+        throw new Error(lastErr);
+      }
       const isOverload = code === 503 || code === 429 || /high demand|overloaded|unavailable/i.test(lastErr);
-      if (!isOverload) throw new Error(lastErr);
+      if (!isOverload && code !== 404) throw new Error(lastErr);
       Utilities.sleep(1200);
     }
   }
@@ -674,8 +724,7 @@ function callGemini(parts) {
     // PWA MANIFEST & INSTALL APP
     // =========================================================================
     (function setupDynamicPWA() {
-      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#e11d48"/><text x="50%" y="56%" text-anchor="middle" dominant-baseline="middle" font-family="Arial,sans-serif" font-weight="800" font-size="88" fill="#ffffff">EP</text></svg>`;
-      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+      const iconUrl = 'data:image/webp;base64,UklGRpQFAABXRUJQVlA4IIgFAABQGgCdASp+ADgAPok8m0qlIyIhpRM6EKARCWwAyjoQXv5afnfyH5fro6Ow6LGQ2zP7DeoD9df2d94//XdQB/Tv8h1pPoH/sz6aX7efCX+5HpMarn4r6i3RR+jj6389w47Vm7tcX4WNJfM/8mH1B7B6OP526acVEoO4sUTD3+eEvpqxtKfe5acmTcWLow1hippF/C1DLvdtMIX92laodxvHO1SeNcE3or/RR2cczPuUlAJVhQsEhLIJObLcLX1kkmp53g4vxu45hi94EXdR1Jwd9Ln1XKYAJa4FrjAA/tld5fvuywrCba+cd2L1+8BbYLiX5C1EikWpYOaXpBfeeO/rvgR5hG7/3rp7959mV5x6GejuMKqZfvjmcSSAZi5d+7vmi4Hv7hQCe0lB2BAwSdu0kKpuOiEifWmgl7JDlgzWuu9u1bj2ZJRXB7cqDkYPfkE6oUUdEgXqFmPJlhw4Tp4QDZVUdrnPt63HrES8wnh54Qxxm6wFGTaR2tR8U/QI0OiLCwUgETurY2Yi182c2aRwM9u6hhTyTu7UQdx5kZaujtjENlk6zTvkW/+eZR1AZZAhP5fhP/wVC2zNwx43t/vZec/T4K7C8PsufNI8vFDPkbwSmFTpDSAiAvxnZ+z8VtzOn6iDbsF/m/1+GVJ8dnMPP4L2LLlfkVGsr6rYJZjEmxZso2WeTEktNYlog6LC5N34ecblMblE/ObDulHDm+k9AyYxGQVMVF0eUCUR+telOA6hYeFwE57OGkHs8c/rIFKoat09QbIyIoWalDYiQkS530o91bdrVQw0pP8qx3iOP7ov8PkMDuwR2cgUNgS7m/WDA+RKwOWmbW0tPD2XRk0s+YeXGMNEpuF9uHD5Y4if/7/zkPmOBdveIgLcyG35Fi35vSBXBvTLd32cceewEo74j+NrDpu/8On5V2iYD/qqNtceo0EGkH0/b77knLYuzE1EhP6XPgQ+fv4VQE3pUHvC4JZ6S6sV8Jxmr7LoNmt/x/5hAN7iUaejlPo7bNExFmE/2z/lsaJCMoxEvkJkbUfU6OMDNRVEmy6w5lZQlR+zMSjf3+HLqAi10D5eV4P/yGdUR1hjtMA72LgKbsOUqWRq15cxa+azedF7saKkYetU/rK8wLE4PSQ468y5RPgMfB8+3uNblH1+Yj09XQ/VYxfFG/hmE7B5+6kS0r9Gc/o4MIE+RBOsVJsIqz8ZuyhQcWg2knt4bEZfl/tZwJ046sIeTILEe9yByhEQhd2sDdYg7xPkmMkiW6CRtdS3ybkHrAPTmDIv5c3fiq5O/t99ahzP7sf1wl2fK/X834mvhkuXMwbGRxgR36ZtnO4OT9QSWXzynlI5n62gkVAaVqILOqrxf8kjIvd2/tv+dg1rCdZcGPedRiNi1J7X1t5Wfv4LXluqBsqBG+5pKzykz58uRFxOE5Rhpgtm+pCOpVemPxYT/97I4X6br1u/T2eqPwsRvMegyx/C3n//bIbHnczn2IeX+PQT0/QYlMv+/CSHEb/3kQnfLoURZ+QqaGMfPCVdJ3CNzDO2WjNjMDwMatK00U3RF5R7LPMi/P7A6+/NqiEzaDXZfolnTBTRSIPwP+LZ38zistE5IEbVeqhHOrJEf83RrzQ/4oSP8Z+ErzMEBy0mbQ29wXr/vBE/NQ8fB0x8uJZ1VRn+dorBtaf9XDaMJgE3gzn9tmi2ZPJBftydSdMYvM0lYdlOEq5dVu+Y+lViHMgQH2O87rC1amHaPaV6q/rUaDOzfL6R2ESPTuJW2MzItk7kWjQ8JL7vBQGeEEKgOHoKDfh6JRKk3nMI6rhYv+P7OcgRSAKcAv2tvodVLTriVqEZQk5ZZpLAJAwqAnxWvt1L4FpD5tHJPR5f7sR+uUv3ZqOz+19QAAA=';
 
       const appleIcon = document.createElement('link');
       appleIcon.rel = 'apple-touch-icon';
@@ -824,7 +873,7 @@ function callGemini(parts) {
           btn.classList.remove('text-slate-600', 'hover:text-slate-900');
         } else {
           btn.classList.remove('tab-active');
-          btn.classList.add('text-slate-600', 'hover:text-slate-900');
+          btn.classList.add('text-white', 'hover:text-white');
         }
       });
     }
@@ -870,10 +919,10 @@ function callGemini(parts) {
       document.getElementById('sp-script').classList.toggle('hidden', isConn);
       document.getElementById('st-conn').className = isConn
         ? 'px-3.5 py-1.5 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm'
-        : 'px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900';
+        : 'px-3.5 py-1.5 text-xs font-semibold rounded-lg text-rose-100/80 hover:text-white';
       document.getElementById('st-script').className = !isConn
         ? 'px-3.5 py-1.5 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm'
-        : 'px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900';
+        : 'px-3.5 py-1.5 text-xs font-semibold rounded-lg text-rose-100/80 hover:text-white';
     }
 
     async function copyGasScript() {
@@ -1567,7 +1616,10 @@ function callGemini(parts) {
           ? `<div class="mb-3 p-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold">⚠ Peringatan: Terdapat ${matchedExpired.length} file promo terkait yang periodenya telah berakhir (${matchedExpired.map(x => escapeHtml(x.nama_file)).join(', ')}).</div>`
           : '';
 
-        const htmlAnswer = `<div class="prose text-sm text-slate-700" id="aiSummaryBody">${marked.parse(json.answer || 'Tidak ditemukan jawaban.')}</div>`;
+        const renderedMarkdown = marked.parse(json.answer || 'Tidak ditemukan jawaban.')
+          .replace(/<table>/g, '<div class="table-scroll"><table>')
+          .replace(/<\/table>/g, '</table></div>');
+        const htmlAnswer = `<div class="prose text-sm text-slate-700 max-w-none" id="aiSummaryBody">${renderedMarkdown}</div>`;
 
         const sourceCards = (matched.length ? matched : sourcesToUse.slice(0, 6)).map(p => {
           const meta = typeMeta(p.tipe);
