@@ -226,20 +226,6 @@
         </div>
       </div>
 
-      <!-- Instant Product Matches -->
-      <div id="instantMatchesSection" class="hidden space-y-2.5 animate-fade">
-        <div class="flex items-center justify-between px-1">
-          <div class="text-xs font-extrabold text-slate-700 uppercase tracking-wider flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-rose-600"></span>
-            <span id="instantMatchesTitle">Semua Promo Terkait</span>
-          </div>
-          <button type="button" onclick="handleAsk(new Event('submit'))" class="text-xs font-bold text-rose-600 hover:text-rose-700">
-            ✨ Minta AI Rangkum Semua
-          </button>
-        </div>
-        <div id="instantMatchesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-      </div>
-
       <!-- Result Area -->
       <div id="chatResult" class="space-y-4">
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="statsStrip">
@@ -265,6 +251,20 @@
           <p class="font-bold text-slate-800">Ketik nama produk di atas buat lihat semua promonya langsung</p>
           <p class="text-xs text-slate-400 mt-1">Ekstraksi PDF per halaman (`pdf.js`) • Context Window Cerdas (tanpa potong 3.500 char) • Deteksi periode otomatis.</p>
         </div>
+      </div>
+
+      <!-- Instant Product Matches (Dipindah ke bawah hasil AI) -->
+      <div id="instantMatchesSection" class="hidden space-y-2.5 animate-fade">
+        <div class="flex items-center justify-between px-1">
+          <div class="text-xs font-extrabold text-slate-200 uppercase tracking-wider flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+            <span id="instantMatchesTitle">Semua Promo Terkait</span>
+          </div>
+          <button type="button" onclick="handleAsk(new Event('submit'))" class="text-xs font-bold text-rose-300 hover:text-rose-200">
+            ✨ Minta AI Rangkum Semua
+          </button>
+        </div>
+        <div id="instantMatchesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
       </div>
     </section>
 
@@ -496,7 +496,7 @@
 
     const GAS_SCRIPT_TEMPLATE = `const FOLDER_ID = 'GANTI_DENGAN_ID_FOLDER_DRIVE_LO';
 const GEMINI_API_KEY = 'GANTI_DENGAN_GEMINI_API_KEY_LO';
-const GEMINI_MODEL = 'gemini-2.5-flash';
+const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 function doGet(e) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
@@ -613,7 +613,7 @@ function doPost(e) {
 }
 
 function callGemini(parts) {
-  const models = [GEMINI_MODEL, 'gemini-2.0-flash', 'gemini-1.5-flash'];
+  const models = [GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-2.0-flash'];
   let lastErr = '';
 
   for (const model of models) {
