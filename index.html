@@ -196,6 +196,8 @@
     // Agar semua HP tim toko yang buka link GitHub langsung otomatis connect
     // =========================================================================
     const DEFAULT_GAS_URL = 'GANTI_DENGAN_URL_WEB_APP_APPS_SCRIPT_LO';
+    const GEMINI_MODEL = 'gemini-3.5-flash-lite';
+    const MAX_FILE_SIZE_MB = 8;
 
     let promos = [];
     let activeTypeFilter = 'ALL';
@@ -247,6 +249,16 @@
       fetchPromos();
     }
 
+    // Safe JSON helper
+    async function parseJsonSafe(res) {
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch {
+        throw new Error(`Respons bukan JSON (HTTP ${res.status}): ${text.slice(0, 120)}`);
+      }
+    }
+
     // Fetch Data from Google Sheets (via Apps Script)
     async function fetchPromos() {
       const url = getGasUrl();
@@ -264,7 +276,7 @@
 
       try {
         const res = await fetch(url);
-        const json = await res.json();
+        const json = await parseJsonSafe(res);
         if (json.status === 'ok') {
           promos = (json.data || []).reverse();
           document.getElementById('countBadge').textContent = promos.length;
@@ -325,7 +337,7 @@
         return;
       }
 
-      grid.innerHTML = filtered.map((p, i) => `
+      grid.innerHTML = filtered.map(p => `
         <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm flex flex-col justify-between gap-3">
           <div>
             <div class="flex items-start justify-between gap-2">
@@ -356,13 +368,47 @@
       m.classList.remove('hidden'); m.classList.add('flex');
     }
 
+    // Compress image if > 1.5MB to keep base64 payload safe for GAS
+    function compressImageIfNeeded(file, maxWidth = 1800, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        if (!file.type.startsWith('image/') || file.size <= 1.5 * 1024 * 1024) {
+          resolve({ file, mimeType: file.type || 'image/jpeg' });
+          return;
+        }
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          let { width, height } = img;
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          canvas.toBlob(blob => {
+            if (!blob) return reject(new Error('Gagal kompres gambar'));
+            resolve({ file: blob, mimeType: 'image/jpeg' });
+          }, 'image/jpeg', quality);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          resolve({ file, mimeType: file.type || 'image/jpeg' });
+        };
+        img.src = url;
+      });
+    }
+
     // Upload & Extraction
-    function fileToBase64(file) {
+    function fileToBase64(blob) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result.split(',')[1]);
         reader.onerror = reject;
-        reader.readAsDataURL(file);
+        reader.readAsDataURL(blob);
       });
     }
 
@@ -377,7 +423,7 @@
 - Periode promo & Syarat Ketentuan
 Tulis dengan rapi tanpa menghilangkan angka atau kode promo.`;
 
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`, {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${key}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -389,7 +435,7 @@ Tulis dengan rapi tanpa menghilangkan angka atau kode promo.`;
           }]
         })
       });
-      const json = await res.json();
+      const json = await parseJsonSafe(res);
       if (json.error) throw new Error(json.error.message);
       return json.candidates?.[0]?.content?.parts?.[0]?.text || '';
     }
@@ -428,19 +474,36 @@ Tulis dengan rapi tanpa menghilangkan angka atau kode promo.`;
       }
 
       const log = document.getElementById('uploadLog');
+      let anySuccess = false;
+
       for (const file of Array.from(fileList)) {
         const item = document.createElement('div');
-        item.className = 'p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs flex justify-between items-center';
-        item.innerHTML = `<span class="font-medium truncate mr-2">${file.name}</span><span class="text-amber-600 font-semibold">Membaca file...</span>`;
+        item.className = 'p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs flex justify-between items-center gap-2';
+        item.innerHTML = `<span class="font-medium truncate mr-2">${file.name}</span><span class="text-amber-600 font-semibold shrink-0">Memproses...</span>`;
         log.prepend(item);
 
         try {
+          if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
+            throw new Error(`Ukuran file terlalu besar (> ${MAX_FILE_SIZE_MB} MB). Kompres dulu sebelum upload.`);
+          }
+
           const tipe = detectType(file.name);
-          const base64 = await fileToBase64(file);
+          let uploadBlob = file;
+          let mimeType = file.type || (tipe === 'PDF' ? 'application/pdf' : 'application/octet-stream');
+
+          if (tipe === 'GAMBAR') {
+            item.lastElementChild.textContent = 'Mengoptimalkan gambar...';
+            const compressed = await compressImageIfNeeded(file);
+            uploadBlob = compressed.file;
+            mimeType = compressed.mimeType;
+          }
+
+          const base64 = await fileToBase64(uploadBlob);
           let extracted = '';
 
+          item.lastElementChild.textContent = 'Membaca isi file...';
           if (tipe === 'GAMBAR' || tipe === 'PDF') {
-            extracted = await extractWithGemini(base64, file.type || (tipe === 'PDF' ? 'application/pdf' : 'image/jpeg'), file.name);
+            extracted = await extractWithGemini(base64, mimeType, file.name);
           } else if (tipe === 'EXCEL') {
             extracted = await extractExcel(file);
           } else if (tipe === 'PPT') {
@@ -454,28 +517,33 @@ Tulis dengan rapi tanpa menghilangkan angka atau kode promo.`;
           const payload = {
             nama_file: file.name,
             tipe: tipe,
-            mimeType: file.type || 'application/octet-stream',
+            mimeType: mimeType,
             base64: base64,
-            hasil_ekstrak: extracted.slice(0, 45000) // Batas aman sel Google Sheets
+            hasil_ekstrak: extracted.slice(0, 45000)
           };
 
           const res = await fetch(url, {
             method: 'POST',
             body: JSON.stringify(payload)
           });
-          const json = await res.json();
-          if (json.status !== 'ok') throw new Error(json.message);
+          const json = await parseJsonSafe(res);
+          if (json.status !== 'ok') throw new Error(json.message || 'Gagal simpan ke GAS');
 
-          item.className = 'p-3 rounded-xl border border-emerald-200 bg-emerald-50 text-xs flex justify-between items-center';
-          item.lastElementChild.className = 'text-emerald-700 font-bold';
+          item.className = 'p-3 rounded-xl border border-emerald-200 bg-emerald-50 text-xs flex justify-between items-center gap-2';
+          item.lastElementChild.className = 'text-emerald-700 font-bold shrink-0';
           item.lastElementChild.textContent = '✓ Tersimpan di Drive';
-          await fetchPromos();
+          anySuccess = true;
         } catch (err) {
-          item.className = 'p-3 rounded-xl border border-red-200 bg-red-50 text-xs flex justify-between items-center';
-          item.lastElementChild.className = 'text-red-600 font-semibold';
+          item.className = 'p-3 rounded-xl border border-red-200 bg-red-50 text-xs flex justify-between items-center gap-2';
+          item.lastElementChild.className = 'text-red-600 font-semibold text-right';
           item.lastElementChild.textContent = 'Gagal: ' + err.message;
         }
       }
+
+      if (anySuccess) {
+        await fetchPromos();
+      }
+      document.getElementById('fileInput').value = '';
     }
 
     // Drag & Drop UX
@@ -505,7 +573,6 @@ Tulis dengan rapi tanpa menghilangkan angka atau kode promo.`;
       btn.textContent = 'Mencari...';
       box.innerHTML = `<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-sm text-slate-500">Sedang mengecek seluruh file promo di Google Drive...</div>`;
 
-      // Cari file yang relevan dengan kata kunci (biar konteks ringan & akurat)
       const keywords = q.toLowerCase().split(/\s+/).filter(w => w.length > 1);
       const matched = promos.filter(p => {
         const hay = (p.nama_file + ' ' + p.hasil_ekstrak).toLowerCase();
@@ -522,7 +589,7 @@ Tulis dengan rapi tanpa menghilangkan angka atau kode promo.`;
             `=== FILE: ${p.nama_file} (${p.tipe}) ===\n${(p.hasil_ekstrak || '').slice(0, 4000)}`
           ).join('\n\n');
 
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`, {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${geminiKey}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -533,11 +600,11 @@ Tulis dengan rapi tanpa menghilangkan angka atau kode promo.`;
               }]
             })
           });
-          const json = await res.json();
+          const json = await parseJsonSafe(res);
+          if (json.error) throw new Error(json.error.message);
           const md = json.candidates?.[0]?.content?.parts?.[0]?.text || 'Tidak ditemukan jawaban.';
           htmlAnswer = `<div class="prose text-sm text-slate-700">${marked.parse(md)}</div>`;
         } else {
-          // Mode Fallback Tanpa API Key (cocok untuk HP tim toko)
           if (!matched.length) {
             htmlAnswer = `<p class="text-sm text-slate-600">Tidak ditemukan kecocokan kata kunci untuk <strong>"${q}"</strong>. (Tip: Isi Gemini API Key di Setting untuk jawaban AI yang lebih pintar.)</p>`;
           } else {
