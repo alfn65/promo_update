@@ -7,18 +7,23 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Promo erafone" />
-  <title>Assitant Promo erafone</title>
+  <title>Assistant Promo erafone</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- SheetJS for Excel/CSV -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <!-- JSZip for PPTX -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <!-- PDF.js for client-side PDF text extraction & page chunking -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <!-- Marked.js for Markdown AI responses -->
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
     tailwind.config = {
       theme: {
         extend: {
@@ -46,15 +51,19 @@
     }
     body {
       font-family: 'Plus Jakarta Sans', sans-serif;
-      background-color: #f8fafc;
+      background-color: #0b1120;
       background-image:
-        radial-gradient(at 8% 0%, rgba(225, 29, 72, 0.08) 0px, transparent 48%),
-        radial-gradient(at 92% 6%, rgba(15, 23, 42, 0.06) 0px, transparent 52%),
-        radial-gradient(at 50% 100%, rgba(244, 63, 94, 0.05) 0px, transparent 50%);
+        radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.22) 0px, transparent 42%),
+        radial-gradient(circle at 86% 12%, rgba(139, 92, 246, 0.28) 0px, transparent 45%),
+        radial-gradient(circle at 75% 85%, rgba(99, 102, 241, 0.22) 0px, transparent 45%),
+        radial-gradient(circle at 20% 82%, rgba(30, 64, 175, 0.28) 0px, transparent 48%),
+        linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+      background-size: auto, auto, auto, auto, 42px 42px, 42px 42px;
       background-attachment: fixed;
     }
     .glass-card {
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border: 1px solid rgba(226, 232, 240, 0.85);
@@ -97,7 +106,7 @@
 <body class="text-slate-800 min-h-screen flex flex-col">
 
   <!-- Top Accent Strip -->
-  <div class="h-1 w-full bg-gradient-to-r from-rose-600 via-amber-400 to-rose-700"></div>
+  <div class="h-1 w-full bg-gradient-to-r from-sky-400 via-indigo-500 to-purple-500"></div>
 
   <!-- Header -->
   <header class="sticky top-0 z-30 glass-card border-b border-slate-200/80 shadow-sm">
@@ -110,8 +119,8 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="font-extrabold text-slate-900 text-sm sm:text-lg leading-tight tracking-tight truncate">Assitant Promo erafone</h1>
-            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200 tracking-wide">PRO AI</span>
+            <h1 class="font-extrabold text-slate-900 text-sm sm:text-lg leading-tight tracking-tight truncate">Assistant Promo erafone</h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200 tracking-wide">PRO AI v2</span>
           </div>
           <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1.5 mt-0.5 truncate">
             <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 inline-block shrink-0"></span>
@@ -169,21 +178,20 @@
 
     <!-- TAB 1: CARI PRODUK / TANYA AI PROMO -->
     <section id="view-chat" class="space-y-4 animate-fade">
-      <!-- Hero Search Card -->
       <div class="rounded-3xl hero-mesh p-5 sm:p-7 text-white shadow-2xl relative overflow-hidden border border-white/10">
         <div class="relative z-10">
           <div class="flex flex-wrap items-center gap-2 mb-3">
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-semibold text-rose-200 border border-white/15">
-              <span>⚡</span> Smart Product Lookup
+              <span>⚡</span> Smart Section Search
             </span>
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/15 text-[11px] font-semibold text-amber-200 border border-amber-300/25">
-              Cukup ketik nama seri (misal: <strong class="text-white">Samsung A37</strong>)
+              PDF Tebal? Tetap kebaca sampai halaman belakang
             </span>
           </div>
 
           <h2 class="text-xl sm:text-3xl font-extrabold tracking-tight mb-1.5">Ketik nama produk, semua promo langsung keluar</h2>
           <p class="text-xs sm:text-sm text-slate-300 mb-4 max-w-2xl">
-            Gak perlu ngetik detail panjang. Tulis aja <span class="text-white font-semibold">Samsung A37</span>, <span class="text-white font-semibold">Reno 17</span>, atau <span class="text-white font-semibold">iPhone 17</span> — sistem otomatis kumpulkan semua promo, harga, cicilan, bonus, &amp; status periode.
+            Cukup tulis <span class="text-white font-semibold">Samsung A37</span>, <span class="text-white font-semibold">S26 FE</span>, atau <span class="text-white font-semibold">Tab S11</span> — sistem otomatis menyisir setiap halaman/bagian relevan di database tanpa memotong teks di awal file.
           </p>
 
           <form onsubmit="handleAsk(event)" class="flex flex-col sm:flex-row gap-2.5">
@@ -195,7 +203,7 @@
                 type="text"
                 id="queryInput"
                 oninput="renderLiveProductMatches()"
-                placeholder="Ketik singkat aja: Samsung A37, OPPO Reno 17, iPhone 17..."
+                placeholder="Ketik singkat aja: Samsung A37, S26 Ultra, Tab S12, Cicilan..."
                 class="w-full pl-11 pr-10 py-3.5 rounded-2xl bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-400 text-sm font-semibold shadow-inner"
                 required
               />
@@ -210,14 +218,15 @@
           <div class="flex items-center gap-2 mt-4 overflow-x-auto no-scrollbar pb-1" id="quickChipsWrap">
             <span class="text-[11px] text-slate-400 shrink-0">Cepat:</span>
             <button type="button" onclick="quickAsk('Samsung A37')" class="text-xs px-3 py-1.5 bg-white/10 hover:bg-rose-500/30 text-white border border-white/15 rounded-full transition font-semibold shrink-0">Samsung A37</button>
-            <button type="button" onclick="quickAsk('OPPO Reno 17')" class="text-xs px-3 py-1.5 bg-white/10 hover:bg-rose-500/30 text-white border border-white/15 rounded-full transition font-semibold shrink-0">OPPO Reno 17</button>
-            <button type="button" onclick="quickAsk('iPhone')" class="text-xs px-3 py-1.5 bg-white/10 hover:bg-rose-500/30 text-white border border-white/15 rounded-full transition font-semibold shrink-0">iPhone</button>
+            <button type="button" onclick="quickAsk('Galaxy S26')" class="text-xs px-3 py-1.5 bg-white/10 hover:bg-rose-500/30 text-white border border-white/15 rounded-full transition font-semibold shrink-0">Galaxy S26</button>
+            <button type="button" onclick="quickAsk('Z Fold8')" class="text-xs px-3 py-1.5 bg-white/10 hover:bg-rose-500/30 text-white border border-white/15 rounded-full transition font-semibold shrink-0">Z Fold8</button>
+            <button type="button" onclick="quickAsk('Tab S11')" class="text-xs px-3 py-1.5 bg-white/10 hover:bg-rose-500/30 text-white border border-white/15 rounded-full transition font-semibold shrink-0">Tab S11</button>
             <button type="button" onclick="quickAsk('Cicilan 0%')" class="text-xs px-3 py-1.5 bg-white/10 hover:bg-rose-500/30 text-white border border-white/15 rounded-full transition font-semibold shrink-0">Cicilan 0%</button>
           </div>
         </div>
       </div>
 
-      <!-- Instant Product Matches (Muncul langsung saat ketik kata singkat) -->
+      <!-- Instant Product Matches -->
       <div id="instantMatchesSection" class="hidden space-y-2.5 animate-fade">
         <div class="flex items-center justify-between px-1">
           <div class="text-xs font-extrabold text-slate-700 uppercase tracking-wider flex items-center gap-2">
@@ -254,7 +263,7 @@
         <div class="glass-card rounded-2xl p-8 text-center border-dashed border-2 border-slate-200 text-slate-500 text-sm">
           <div class="text-3xl mb-2">📱</div>
           <p class="font-bold text-slate-800">Ketik nama produk di atas buat lihat semua promonya langsung</p>
-          <p class="text-xs text-slate-400 mt-1">OCR gambar tajam untuk tulisan kecil • Deteksi periode otomatis • Copy/share cepat ke tim.</p>
+          <p class="text-xs text-slate-400 mt-1">Ekstraksi PDF per halaman (`pdf.js`) • Context Window Cerdas (tanpa potong 3.500 char) • Deteksi periode otomatis.</p>
         </div>
       </div>
     </section>
@@ -290,16 +299,28 @@
     <!-- TAB 3: UPLOAD PROMO -->
     <section id="view-upload" class="hidden space-y-4 animate-fade">
       <div class="glass-card rounded-3xl p-6 shadow-sm">
-        <div class="flex items-start justify-between gap-4 mb-5">
+        <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
           <div>
             <h2 class="font-extrabold text-slate-900 text-lg">Upload File Promo</h2>
             <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-              High-res OCR untuk tulisan kecil (S&amp;K/periode), deteksi tanggal berakhir otomatis, lalu simpan ke Drive &amp; Sheets.
+              PDF tebal otomatis diekstrak per halaman via <strong>PDF.js</strong> &amp; dipecah menjadi beberapa part jika teks sangat panjang agar <strong>tidak ada SKU/tabel yang terpotong</strong>.
             </p>
           </div>
           <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
-            🔍 HD OCR Ready
+            🔍 Smart PDF + HD OCR
           </span>
+        </div>
+
+        <!-- Opsi Mode PDF -->
+        <div class="mb-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="text-xs">
+            <p class="font-bold text-slate-800">Mode Ekstraksi PDF:</p>
+            <p class="text-slate-500 text-[11px]">Default <strong>Cepat (Teks PDF.js per Halaman)</strong> — otomatis pecah Part 1, Part 2 dst kalau &gt; 40.000 karakter.</p>
+          </div>
+          <select id="pdfModeSelect" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500">
+            <option value="pdfjs">Cepat &amp; Lengkap (PDF.js per Halaman)</option>
+            <option value="ai_ocr">Full AI OCR (Untuk PDF Scan/Gambar)</option>
+          </select>
         </div>
 
         <div id="dropZone" onclick="document.getElementById('fileInput').click()" class="group border-2 border-dashed border-slate-300 hover:border-rose-500 bg-slate-50/80 hover:bg-rose-50/40 rounded-3xl p-10 text-center cursor-pointer transition-all">
@@ -310,10 +331,10 @@
             </svg>
           </div>
           <p class="text-sm font-bold text-slate-800">Klik atau tarik file promo ke sini</p>
-          <p class="text-xs text-slate-400 mt-1">Gambar (JPG/PNG/WEBP), Excel/CSV, PPTX, atau PDF • Maks 12 MB/file</p>
+          <p class="text-xs text-slate-400 mt-1">Gambar (JPG/PNG/WEBP), Excel/CSV, PPTX, atau PDF • Maks 20 MB/file</p>
           <div class="flex flex-wrap justify-center gap-1.5 mt-4">
             <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-700">JPG / PNG (Sharpen OCR)</span>
-            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-700">PDF</span>
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-700">PDF (Auto-Chunking)</span>
             <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-700">XLSX / CSV</span>
             <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-orange-100 text-orange-700">PPTX</span>
           </div>
@@ -325,8 +346,8 @@
 
   </main>
 
-  <footer class="max-w-5xl w-full mx-auto px-4 py-4 text-center text-[11px] text-slate-400">
-    Assitant Promo erafone • Terhubung ke Google Drive &amp; Sheets via Apps Script
+  <footer class="max-w-5xl w-full mx-auto px-4 py-4 text-center text-[11px] text-slate-300/90">
+    Assistant Promo erafone v2 • Terhubung ke Google Drive &amp; Sheets via Apps Script
   </footer>
 
   <!-- Modal Share Tim -->
@@ -469,11 +490,13 @@
     // =========================================================================
     const DEFAULT_GAS_URL = 'GANTI_DENGAN_URL_WEB_APP_APPS_SCRIPT_LO';
     const SETTINGS_PASSWORD = '1222';
-    const MAX_FILE_SIZE_MB = 12;
+    const MAX_FILE_SIZE_MB = 20;
+    const MAX_SHEET_CHUNK_CHARS = 40000;
+    const MAX_AI_CONTEXT_PER_FILE = 12000;
 
     const GAS_SCRIPT_TEMPLATE = `const FOLDER_ID = 'GANTI_DENGAN_ID_FOLDER_DRIVE_LO';
 const GEMINI_API_KEY = 'GANTI_DENGAN_GEMINI_API_KEY_LO';
-const GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const GEMINI_MODEL = 'gemini-2.5-flash';
 
 function doGet(e) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
@@ -530,11 +553,11 @@ function doPost(e) {
         '=== FILE: ' + p.nama_file + ' (' + p.tipe + ') | Status Periode: ' + (p.period_label || '-') + ' ===\\n' + p.hasil_ekstrak
       ).join('\\n\\n');
 
-      const prompt = 'Kamu adalah Assitant Promo erafone. Tanggal hari ini: ' + today + '. ' +
-        'Tampilkan SEMUA promo yang relevan dengan kata kunci produk/query user secara lengkap (jangan disaring terlalu ketat). ' +
-        'Format rapi per promo: Nama Promo/Produk, Harga/Diskon/Cashback, Cicilan/Bundling/Bonus, Periode Berlaku, S&K, dan Sumber File. ' +
-        'Jika ada file sumber yang expired/berakhir, WAJIB beri tanda peringatan jelas bahwa promo telah berakhir. Hanya gunakan data di bawah ini.\\n\\n' +
-        'Pencarian Produk: "' + body.query + '"\\n\\nData Promo:\\n' + context;
+      const prompt = 'Kamu adalah Assistant Promo erafone. Tanggal hari ini: ' + today + '. ' +
+        'Tampilkan SEMUA promo, harga, cashback, cicilan, trade-in, PWP, voucher, dan S&K yang relevan dengan pencarian user secara lengkap dan tidak disingkat. ' +
+        'Gunakan tabel atau poin rapi per promo/varian. Jika ada nomor halaman seperti [Hal. X], cantumkan referensinya. ' +
+        'Jika ada file/promo yang periodenya berakhir, WAJIB beri tanda peringatan jelas bahwa promo telah berakhir. Hanya gunakan data di bawah ini.\\n\\n' +
+        'Pencarian Produk: "' + body.query + '"\\n\\nData Promo Relevan:\\n' + context;
 
       const answer = callGemini([{ text: prompt }]);
       return ContentService
@@ -542,8 +565,8 @@ function doPost(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
 
-    let fileUrl = '';
-    if (body.base64) {
+    let fileUrl = body.existing_file_url || '';
+    if (!fileUrl && body.base64) {
       const folder = DriveApp.getFolderById(FOLDER_ID);
       const bytes = Utilities.base64Decode(body.base64);
       const blob = Utilities.newBlob(bytes, body.mimeType || 'application/octet-stream', body.nama_file);
@@ -553,23 +576,22 @@ function doPost(e) {
     }
 
     let hasilEkstrak = body.hasil_ekstrak || '';
-    if ((body.tipe === 'GAMBAR' || body.tipe === 'PDF') && body.base64) {
+    const needAiOcr = (body.tipe === 'GAMBAR' || (body.tipe === 'PDF' && body.force_ocr)) && body.base64;
+    if (needAiOcr) {
       const today = body.today || new Date().toISOString().slice(0, 10);
-      const ocrPrompt = 'Baca file promo "' + body.nama_file + '" dengan ketelitian tinggi (termasuk tulisan kecil, catatan kaki, kode promo, dan S&K). Tanggal hari ini: ' + today + '. ' +
-        'Sajikan terstruktur:\\n' +
-        '- Periode Berlaku: (cantumkan tanggal mulai & akhir jika ada, atau tulis "Tidak tercantum")\\n' +
-        '- Status Periode: (Aktif / Berakhir / Tidak terdeteksi)\\n' +
-        '- Nama Produk / Tipe HP\\n' +
-        '- Harga / Diskon / Cashback / Cicilan\\n' +
-        '- Bonus / Gift / Trade-in / Bundling\\n' +
-        '- Syarat & Ketentuan (tulisan kecil jangan disingkat)';
+      const ocrPrompt = 'Baca file promo "' + body.nama_file + '" dengan ketelitian tinggi (termasuk tulisan kecil, tabel matrix, catatan kaki, kode promo, dan S&K). Tanggal hari ini: ' + today + '. ' +
+        'Ekstrak SEMUA SKU/produk/varian tanpa ada yang dilewati:\\n' +
+        '- Periode Berlaku & Status (Aktif / Berakhir)\\n' +
+        '- Daftar Produk / Kapasitas / SRP / Cashback / Final Price\\n' +
+        '- Cicilan / Bank / Trade-In / PWP / Voucher\\n' +
+        '- Bonus / Gift / S&K Lengkap';
       hasilEkstrak = callGemini([
         { text: ocrPrompt },
         { inline_data: { mime_type: body.mimeType || 'image/jpeg', data: body.base64 } }
       ]);
     }
 
-    const id = 'PRM-' + Date.now();
+    const id = 'PRM-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
     sheet.appendRow([
       id,
       body.nama_file,
@@ -591,7 +613,7 @@ function doPost(e) {
 }
 
 function callGemini(parts) {
-  const models = [GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-2.0-flash'];
+  const models = [GEMINI_MODEL, 'gemini-2.0-flash', 'gemini-1.5-flash'];
   let lastErr = '';
 
   for (const model of models) {
@@ -624,6 +646,18 @@ function callGemini(parts) {
     let deferredInstallPrompt = null;
 
     // =========================================================================
+    // HELPER KEAMANAN HTML
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
     // AUTO-SYNC DARI LINK SHARE (?gas=...)
     // =========================================================================
     (function initGasFromQuery() {
@@ -649,7 +683,7 @@ function callGemini(parts) {
       document.head.appendChild(appleIcon);
 
       const manifest = {
-        name: 'Assitant Promo erafone',
+        name: 'Assistant Promo erafone',
         short_name: 'Promo erafone',
         start_url: window.location.href,
         display: 'standalone',
@@ -719,16 +753,11 @@ function callGemini(parts) {
     syncInstallButtonVisibility();
 
     async function triggerInstallApp() {
-      if (isAppInstalled()) {
-        syncInstallButtonVisibility();
-        return;
-      }
+      if (isAppInstalled()) { syncInstallButtonVisibility(); return; }
       if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt();
         const choice = await deferredInstallPrompt.userChoice;
-        if (choice && choice.outcome === 'accepted') {
-          localStorage.setItem('pwa_installed', '1');
-        }
+        if (choice && choice.outcome === 'accepted') localStorage.setItem('pwa_installed', '1');
         deferredInstallPrompt = null;
         syncInstallButtonVisibility();
       } else {
@@ -754,10 +783,7 @@ function callGemini(parts) {
 
     function openShareModal() {
       const url = getGasUrl();
-      if (!url) {
-        alert('Hubungkan dulu Google Apps Script Web App URL di menu Setting!');
-        return;
-      }
+      if (!url) { alert('Hubungkan dulu Google Apps Script Web App URL di menu Setting!'); return; }
       document.getElementById('shareLinkInput').value = buildShareUrl();
       const m = document.getElementById('shareModal');
       m.classList.remove('hidden'); m.classList.add('flex');
@@ -779,7 +805,7 @@ function callGemini(parts) {
 
     function shareToWhatsApp() {
       const link = buildShareUrl();
-      const msg = `Assitant Promo erafone (langsung sinkron otomatis):\n${link}\n\nBuka link ini lalu Install App biar gampang cek promo di toko.`;
+      const msg = `Assistant Promo erafone (langsung sinkron otomatis):\n${link}\n\nBuka link ini lalu Install App biar gampang cek promo di toko.`;
       window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
     }
 
@@ -953,9 +979,62 @@ function callGemini(parts) {
     }
 
     function highlightText(text, tokens) {
-      if (!text || !tokens.length) return text || '';
+      const safe = escapeHtml(text || '');
+      if (!safe || !tokens.length) return safe;
       const pattern = new RegExp(`(${tokens.map(escapeRegex).join('|')})`, 'gi');
-      return text.replace(pattern, '<mark class="bg-amber-200/80 text-slate-900 px-0.5 rounded font-bold">$1</mark>');
+      return safe.replace(pattern, '<mark class="bg-amber-200/80 text-slate-900 px-0.5 rounded font-bold">$1</mark>');
+    }
+
+    // =========================================================================
+    // SMART SECTION EXTRACTOR (PENGGANTI HARD-SLICE 3500 CHAR!)
+    // Mengambil semua halaman/blok yang mengandung kata kunci dari PDF tebal
+    // =========================================================================
+    function extractRelevantContext(fullText, rawQuery, maxChars = MAX_AI_CONTEXT_PER_FILE) {
+      const text = String(fullText || '');
+      if (!text) return '';
+      if (text.length <= maxChars) return text;
+
+      const q = (rawQuery || '').toLowerCase().trim();
+      const tokens = q.split(/\s+/).filter(t => t.length >= 2);
+      const compactTokens = tokens.map(t => t.replace(/[\s\-_]+/g, ''));
+
+      // Pecah berdasarkan penanda halaman `[Hal. X]` / `[slideX]` / `--- Sheet:` atau paragraf
+      let chunks = text.split(/(?=\n?\[(?:Hal\.|slide)\s*|\n?--- Sheet:)/i);
+      if (chunks.length < 3) {
+        chunks = text.split(/\n{2,}/);
+      }
+
+      const scored = chunks.map((chunk, idx) => {
+        const low = chunk.toLowerCase();
+        const compactLow = low.replace(/[\s\-_]+/g, '');
+        let score = 0;
+        if (q && low.includes(q)) score += 20;
+        tokens.forEach((t, i) => {
+          if (low.includes(t)) score += 6;
+          else if (compactTokens[i] && compactLow.includes(compactTokens[i])) score += 5;
+        });
+        return { chunk: chunk.trim(), score, idx };
+      }).filter(item => item.score > 0 && item.chunk.length > 0);
+
+      if (!scored.length) return text.slice(0, maxChars);
+
+      // Urutkan skor tertinggi, ambil secukupnya, lalu kembalikan sesuai urutan halaman asli
+      scored.sort((a, b) => b.score - a.score);
+      const picked = [];
+      let total = 0;
+      for (const item of scored) {
+        if (total + item.chunk.length + 2 > maxChars && picked.length > 0) continue;
+        picked.push(item);
+        total += item.chunk.length + 2;
+        if (total >= maxChars) break;
+      }
+      picked.sort((a, b) => a.idx - b.idx);
+      return picked.map(p => p.chunk).join('\n\n');
+    }
+
+    function getBestSnippet(fullText, rawQuery) {
+      const relevant = extractRelevantContext(fullText, rawQuery, 300);
+      return relevant.replace(/\s+/g, ' ').slice(0, 240);
     }
 
     // Pencarian longgar & cerdas: "samsung a37" tetap match "Galaxy A37", "A-37", dll.
@@ -1013,7 +1092,7 @@ function callGemini(parts) {
       document.getElementById('instantMatchesTitle').textContent = `Semua Promo Terkait "${q}" (${matches.length})`;
 
       if (!matches.length) {
-        grid.innerHTML = `<div class="col-span-full glass-card rounded-2xl p-4 text-xs text-slate-500">Belum ada file yang cocok dengan <strong>"${q}"</strong>. Klik <strong>Ringkas AI</strong> untuk cek ke seluruh database.</div>`;
+        grid.innerHTML = `<div class="col-span-full glass-card rounded-2xl p-4 text-xs text-slate-500">Belum ada file yang cocok dengan <strong>"${escapeHtml(q)}"</strong>. Klik <strong>Ringkas AI</strong> untuk cek ke seluruh database.</div>`;
         section.classList.remove('hidden');
         return;
       }
@@ -1021,23 +1100,23 @@ function callGemini(parts) {
       grid.innerHTML = matches.map(p => {
         const meta = typeMeta(p.tipe);
         const period = detectPeriodStatus(p);
-        const snippet = (p.hasil_ekstrak || '').replace(/\s+/g, ' ').slice(0, 220);
+        const snippet = getBestSnippet(p.hasil_ekstrak || '', q);
         return `
           <div class="glass-card rounded-2xl p-4 shadow-sm border-l-4 ${period.expired ? 'border-l-amber-500' : meta.border} hover:shadow-md transition flex flex-col justify-between gap-2.5">
             <div>
               <div class="flex flex-wrap items-center gap-1.5">
-                <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md ${meta.badge}">${meta.icon} ${p.tipe}</span>
+                <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md ${meta.badge}">${meta.icon} ${escapeHtml(p.tipe)}</span>
                 ${period.expired
                   ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">⚠ Berakhir</span>`
-                  : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">${period.label}</span>`
+                  : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">${escapeHtml(period.label)}</span>`
                 }
               </div>
               <h4 class="font-extrabold text-slate-900 text-sm mt-1.5 break-words">${highlightText(p.nama_file, tokens)}</h4>
               <p class="text-xs text-slate-600 mt-1 line-clamp-2 leading-relaxed">${highlightText(snippet, tokens)}</p>
             </div>
             <div class="flex gap-2 pt-2 border-t border-slate-100">
-              <button type="button" onclick="openDetail('${p.id}')" class="flex-1 py-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 rounded-xl text-slate-700">Lihat Detail</button>
-              ${p.file_url ? `<a href="${p.file_url}" target="_blank" class="px-3 py-1.5 text-xs font-bold bg-rose-50 hover:bg-rose-100 rounded-xl text-rose-600">Drive ↗</a>` : ''}
+              <button type="button" onclick="openDetail('${escapeHtml(p.id)}')" class="flex-1 py-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 rounded-xl text-slate-700">Lihat Detail</button>
+              ${p.file_url ? `<a href="${escapeHtml(p.file_url)}" target="_blank" class="px-3 py-1.5 text-xs font-bold bg-rose-50 hover:bg-rose-100 rounded-xl text-rose-600">Drive ↗</a>` : ''}
             </div>
           </div>
         `;
@@ -1150,28 +1229,28 @@ function callGemini(parts) {
       grid.innerHTML = filtered.map(p => {
         const meta = typeMeta(p.tipe);
         const period = detectPeriodStatus(p);
-        const safeName = (p.nama_file || '').replace(/'/g, "\\'");
+        const safeNameAttr = escapeHtml(p.nama_file || '').replace(/'/g, "\\'");
         return `
           <div class="glass-card rounded-2xl p-4 shadow-sm border-l-4 ${period.expired ? 'border-l-amber-500 ring-1 ring-amber-200' : meta.border} hover:shadow-md transition flex flex-col justify-between gap-3">
             <div>
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md ${meta.badge}">${meta.icon} ${p.tipe}</span>
+                  <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md ${meta.badge}">${meta.icon} ${escapeHtml(p.tipe)}</span>
                   ${period.expired
                     ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300">⚠ Promo Berakhir</span>`
-                    : `<span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">${period.label}</span>`
+                    : `<span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">${escapeHtml(period.label)}</span>`
                   }
                 </div>
-                <span class="text-[11px] font-medium text-slate-400">${(p.tanggal || '').slice(0, 10)}</span>
+                <span class="text-[11px] font-medium text-slate-400">${escapeHtml((p.tanggal || '').slice(0, 10))}</span>
               </div>
-              <h4 class="font-bold text-slate-900 text-sm mt-2 break-words">${p.nama_file}</h4>
-              ${period.expired ? `<p class="text-[11px] font-semibold text-amber-700 mt-1">⚠ Periode promo telah berakhir (${period.label}).</p>` : ''}
-              <p class="text-xs text-slate-500 mt-1.5 line-clamp-2 leading-relaxed">${(p.hasil_ekstrak || '').slice(0, 150)}...</p>
+              <h4 class="font-bold text-slate-900 text-sm mt-2 break-words">${escapeHtml(p.nama_file)}</h4>
+              ${period.expired ? `<p class="text-[11px] font-semibold text-amber-700 mt-1">⚠ Periode promo telah berakhir (${escapeHtml(period.label)}).</p>` : ''}
+              <p class="text-xs text-slate-500 mt-1.5 line-clamp-2 leading-relaxed">${escapeHtml((p.hasil_ekstrak || '').slice(0, 150))}...</p>
             </div>
             <div class="flex gap-2 pt-2.5 border-t border-slate-100">
-              <button onclick="openDetail('${p.id}')" class="flex-1 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-xl text-slate-700 transition">Lihat Teks</button>
-              ${p.file_url ? `<a href="${p.file_url}" target="_blank" class="flex-1 py-2 text-xs font-bold bg-rose-50 hover:bg-rose-100 rounded-xl text-rose-600 text-center transition">Buka ↗</a>` : ''}
-              <button onclick="deletePromo('${p.id}', '${safeName}')" class="px-3 py-2 text-xs font-bold bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 rounded-xl transition" title="Hapus file">🗑</button>
+              <button onclick="openDetail('${escapeHtml(p.id)}')" class="flex-1 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-xl text-slate-700 transition">Lihat Teks</button>
+              ${p.file_url ? `<a href="${escapeHtml(p.file_url)}" target="_blank" class="flex-1 py-2 text-xs font-bold bg-rose-50 hover:bg-rose-100 rounded-xl text-rose-600 text-center transition">Buka ↗</a>` : ''}
+              <button onclick="deletePromo('${escapeHtml(p.id)}', '${safeNameAttr}')" class="px-3 py-2 text-xs font-bold bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 rounded-xl transition" title="Hapus file">🗑</button>
             </div>
           </div>
         `;
@@ -1277,17 +1356,73 @@ function callGemini(parts) {
       return text.trim() || '(Tidak ditemukan teks di slide PPTX)';
     }
 
+    // Ekstrak seluruh teks PDF per halaman menggunakan PDF.js
+    async function extractPdfTextWithPdfJs(file, onProgress) {
+      if (!window.pdfjsLib) throw new Error('Library PDF.js gagal dimuat.');
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      const totalPages = pdf.numPages;
+      let fullText = '';
+
+      for (let i = 1; i <= totalPages; i++) {
+        if (onProgress) onProgress(`Membaca PDF hal. ${i}/${totalPages}...`);
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        const pageLines = [];
+        let currentLine = '';
+        let lastY = null;
+
+        for (const item of content.items) {
+          const str = (item.str || '').trim();
+          if (!str) continue;
+          const y = Math.round(item.transform ? item.transform[5] : 0);
+          if (lastY !== null && Math.abs(y - lastY) > 6) {
+            if (currentLine) pageLines.push(currentLine.trim());
+            currentLine = str;
+          } else {
+            currentLine += (currentLine ? ' ' : '') + str;
+          }
+          lastY = y;
+        }
+        if (currentLine) pageLines.push(currentLine.trim());
+        const pageText = pageLines.join('\n').trim();
+        if (pageText) fullText += `\n[Hal. ${i}]\n${pageText}\n`;
+      }
+
+      return { text: fullText.trim(), numPages: totalPages };
+    }
+
+    // Pecah teks panjang menjadi beberapa chunk agar tidak terpotong batas sel Sheets (~45k char)
+    function splitTextIntoChunks(text, maxChars = MAX_SHEET_CHUNK_CHARS) {
+      if (!text || text.length <= maxChars) return [text || ''];
+      const chunks = [];
+      let remaining = text;
+      while (remaining.length > 0) {
+        if (remaining.length <= maxChars) {
+          chunks.push(remaining);
+          break;
+        }
+        let cutIdx = remaining.lastIndexOf('\n[Hal.', maxChars);
+        if (cutIdx < maxChars * 0.5) cutIdx = remaining.lastIndexOf('\n', maxChars);
+        if (cutIdx < maxChars * 0.5) cutIdx = maxChars;
+        chunks.push(remaining.slice(0, cutIdx).trim());
+        remaining = remaining.slice(cutIdx).trim();
+      }
+      return chunks;
+    }
+
     async function handleFiles(fileList) {
       const url = getGasUrl();
       if (!url) { alert('Isi dulu Google Apps Script Web App URL di menu Setting!'); openSettings(); return; }
 
       const log = document.getElementById('uploadLog');
+      const pdfMode = document.getElementById('pdfModeSelect')?.value || 'pdfjs';
       let anySuccess = false;
 
       for (const file of Array.from(fileList)) {
         const item = document.createElement('div');
         item.className = 'p-3.5 rounded-2xl border border-slate-200 bg-white text-xs flex justify-between items-center gap-3 shadow-sm';
-        item.innerHTML = `<span class="font-semibold text-slate-800 truncate">${file.name}</span><span class="text-amber-600 font-bold shrink-0">Memproses...</span>`;
+        item.innerHTML = `<span class="font-semibold text-slate-800 truncate">${escapeHtml(file.name)}</span><span class="text-amber-600 font-bold shrink-0">Memproses...</span>`;
         log.prepend(item);
 
         try {
@@ -1302,31 +1437,61 @@ function callGemini(parts) {
             uploadBlob = enhanced.file; mimeType = enhanced.mimeType;
           }
 
-          const base64 = await fileToBase64(uploadBlob);
           let extracted = '';
-          if (tipe === 'EXCEL') extracted = await extractExcel(file);
-          else if (tipe === 'PPT') extracted = await extractPPTX(file);
+          let forceOcr = false;
 
-          item.lastElementChild.textContent = (tipe === 'GAMBAR' || tipe === 'PDF') ? 'AI GAS membaca detail...' : 'Menyimpan ke Drive...';
+          if (tipe === 'EXCEL') {
+            extracted = await extractExcel(file);
+          } else if (tipe === 'PPT') {
+            extracted = await extractPPTX(file);
+          } else if (tipe === 'PDF') {
+            if (pdfMode === 'ai_ocr') {
+              forceOcr = true;
+            } else {
+              const pdfRes = await extractPdfTextWithPdfJs(file, msg => { item.lastElementChild.textContent = msg; });
+              extracted = pdfRes.text;
+              // Kalau PDF ternyata hasil scan (teks sangat sedikit), otomatis fallback ke AI OCR
+              if (extracted.replace(/\s+/g, '').length < 100) {
+                forceOcr = true;
+                item.lastElementChild.textContent = 'PDF berupa scan, beralih ke AI OCR...';
+              }
+            }
+          }
 
-          const res = await fetch(url, {
-            method: 'POST',
-            body: JSON.stringify({
-              action: 'upload',
-              nama_file: file.name,
-              tipe,
-              mimeType,
-              base64,
-              today: new Date().toISOString().slice(0, 10),
-              hasil_ekstrak: extracted.slice(0, 45000)
-            })
-          });
-          const json = await parseJsonSafe(res);
-          if (json.status !== 'ok') throw new Error(json.message || 'Gagal simpan ke GAS');
+          const base64 = await fileToBase64(uploadBlob);
+          const chunks = (tipe === 'GAMBAR' || forceOcr) ? [''] : splitTextIntoChunks(extracted, MAX_SHEET_CHUNK_CHARS);
+          let sharedFileUrl = '';
+
+          for (let i = 0; i < chunks.length; i++) {
+            const partSuffix = chunks.length > 1 ? ` (Part ${i + 1}/${chunks.length})` : '';
+            item.lastElementChild.textContent = (tipe === 'GAMBAR' || forceOcr)
+              ? 'AI GAS membaca detail...'
+              : `Menyimpan${partSuffix}...`;
+
+            const res = await fetch(url, {
+              method: 'POST',
+              body: JSON.stringify({
+                action: 'upload',
+                nama_file: file.name + partSuffix,
+                tipe,
+                mimeType,
+                force_ocr: forceOcr,
+                base64: i === 0 ? base64 : '',
+                existing_file_url: sharedFileUrl,
+                today: new Date().toISOString().slice(0, 10),
+                hasil_ekstrak: chunks[i]
+              })
+            });
+            const json = await parseJsonSafe(res);
+            if (json.status !== 'ok') throw new Error(json.message || 'Gagal simpan ke GAS');
+            if (json.file_url) sharedFileUrl = json.file_url;
+          }
 
           item.className = 'p-3.5 rounded-2xl border border-emerald-200 bg-emerald-50 text-xs flex justify-between items-center gap-3 shadow-sm';
           item.lastElementChild.className = 'text-emerald-700 font-bold shrink-0';
-          item.lastElementChild.textContent = '✓ Tersimpan di Drive';
+          item.lastElementChild.textContent = chunks.length > 1
+            ? `✓ Tersimpan (${chunks.length} Part)`
+            : '✓ Tersimpan di Drive';
           anySuccess = true;
         } catch (err) {
           item.className = 'p-3.5 rounded-2xl border border-rose-200 bg-rose-50 text-xs flex justify-between items-center gap-3 shadow-sm';
@@ -1369,13 +1534,13 @@ function callGemini(parts) {
       box.innerHTML = `
         <div class="glass-card p-8 rounded-3xl text-center space-y-2 animate-fade">
           <div class="w-8 h-8 border-4 border-rose-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <p class="text-sm font-semibold text-slate-700">AI sedang merangkum semua promo "${q}"...</p>
+          <p class="text-sm font-semibold text-slate-700">AI sedang menyisir seluruh bagian relevan untuk "${escapeHtml(q)}"...</p>
           <p class="text-xs text-slate-400">Menghubungi Gemini AI melalui server Google Apps Script</p>
         </div>
       `;
 
       const matched = findMatchingPromos(q);
-      const sourcesToUse = matched.length ? matched : promos.slice(0, 10);
+      const sourcesToUse = matched.length ? matched.slice(0, 8) : promos.slice(0, 6);
       const todayIso = new Date().toISOString().slice(0, 10);
 
       try {
@@ -1390,7 +1555,7 @@ function callGemini(parts) {
               tipe: p.tipe,
               expired: detectPeriodStatus(p).expired,
               period_label: detectPeriodStatus(p).label,
-              hasil_ekstrak: (p.hasil_ekstrak || '').slice(0, 3500)
+              hasil_ekstrak: extractRelevantContext(p.hasil_ekstrak || '', q, MAX_AI_CONTEXT_PER_FILE)
             }))
           })
         });
@@ -1399,7 +1564,7 @@ function callGemini(parts) {
 
         const matchedExpired = matched.filter(p => detectPeriodStatus(p).expired);
         const warningBanner = matchedExpired.length
-          ? `<div class="mb-3 p-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold">⚠ Peringatan: Terdapat ${matchedExpired.length} file promo terkait yang periodenya telah berakhir (${matchedExpired.map(x => x.nama_file).join(', ')}).</div>`
+          ? `<div class="mb-3 p-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold">⚠ Peringatan: Terdapat ${matchedExpired.length} file promo terkait yang periodenya telah berakhir (${matchedExpired.map(x => escapeHtml(x.nama_file)).join(', ')}).</div>`
           : '';
 
         const htmlAnswer = `<div class="prose text-sm text-slate-700" id="aiSummaryBody">${marked.parse(json.answer || 'Tidak ditemukan jawaban.')}</div>`;
@@ -1411,14 +1576,14 @@ function callGemini(parts) {
             <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-3 hover:shadow-md transition ${period.expired ? 'ring-1 ring-amber-300' : ''}">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md ${meta.badge}">${meta.icon} ${p.tipe}</span>
+                  <span class="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md ${meta.badge}">${meta.icon} ${escapeHtml(p.tipe)}</span>
                   ${period.expired ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800">⚠ Berakhir</span>` : ''}
                 </div>
-                <p class="text-xs font-bold text-slate-800 truncate mt-1">${p.nama_file}</p>
+                <p class="text-xs font-bold text-slate-800 truncate mt-1">${escapeHtml(p.nama_file)}</p>
               </div>
               <div class="flex gap-1.5 shrink-0">
-                <button onclick="openDetail('${p.id}')" class="px-2.5 py-1.5 text-[11px] bg-slate-100 hover:bg-slate-200 rounded-xl font-semibold text-slate-700">Teks</button>
-                ${p.file_url ? `<a href="${p.file_url}" target="_blank" class="px-2.5 py-1.5 text-[11px] bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold">Buka ↗</a>` : ''}
+                <button onclick="openDetail('${escapeHtml(p.id)}')" class="px-2.5 py-1.5 text-[11px] bg-slate-100 hover:bg-slate-200 rounded-xl font-semibold text-slate-700">Teks</button>
+                ${p.file_url ? `<a href="${escapeHtml(p.file_url)}" target="_blank" class="px-2.5 py-1.5 text-[11px] bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold">Buka ↗</a>` : ''}
               </div>
             </div>
           `;
@@ -1429,7 +1594,7 @@ function callGemini(parts) {
             <div class="flex items-center justify-between gap-2 mb-3 pb-3 border-b border-slate-100">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="w-6 h-6 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center text-xs font-bold shrink-0">✨</span>
-                <div class="text-xs font-bold text-slate-500 uppercase tracking-wider truncate">Ringkasan AI: <span class="text-rose-600">"${q}"</span></div>
+                <div class="text-xs font-bold text-slate-500 uppercase tracking-wider truncate">Ringkasan AI: <span class="text-rose-600">"${escapeHtml(q)}"</span></div>
               </div>
               <button type="button" onclick="copyAiSummary()" id="copySummaryBtn" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold shrink-0">📋 Copy</button>
             </div>
@@ -1439,7 +1604,7 @@ function callGemini(parts) {
           ${sourceCards ? `<div class="space-y-2.5 animate-fade"><div class="text-xs font-bold text-slate-500 uppercase tracking-wider px-1">File Sumber di Google Drive (${matched.length || sourcesToUse.length})</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${sourceCards}</div></div>` : ''}
         `;
       } catch (err) {
-        box.innerHTML = `<div class="bg-rose-50 text-rose-700 p-4 rounded-2xl text-sm border border-rose-200 font-medium">Terjadi kesalahan: ${err.message}</div>`;
+        box.innerHTML = `<div class="bg-rose-50 text-rose-700 p-4 rounded-2xl text-sm border border-rose-200 font-medium">Terjadi kesalahan: ${escapeHtml(err.message)}</div>`;
       } finally {
         btn.disabled = false;
         btn.textContent = 'Ringkas AI';
