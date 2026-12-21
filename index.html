@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Promo Assistant — Erafone</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS for Excel/CSV -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <!-- JSZip for PPTX -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <!-- Marked.js for Markdown AI responses -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .prose ul { list-style-type: disc; padding-left: 1.25rem; margin: 0.5rem 0; }
+    .prose ol { list-style-type: decimal; padding-left: 1.25rem; margin: 0.5rem 0; }
+    .prose strong { font-weight: 700; color: #0f172a; }
+    .prose p { margin-bottom: 0.5rem; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-red-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          P
+        </div>
+        <div>
+          <h1 class="font-bold text-slate-900 text-base leading-tight">AI Promo Assistant</h1>
+          <p class="text-[11px] text-slate-500 flex items-center gap-1.5">
+            <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
+            <span id="syncText">Menghubungkan ke Google Drive...</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="fetchPromos()" class="px-3 py-1.5 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition flex items-center gap-1">
+          <span>↻</span> Sync
+        </button>
+        <button onclick="openSettings()" class="px-3 py-1.5 text-xs font-medium bg-slate-900 hover:bg-slate-800 text-white rounded-lg transition">
+          ⚙ Setting
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-5xl mx-auto px-4 flex gap-1 border-t border-slate-100">
+      <button onclick="switchTab('chat')" id="tab-chat" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-red-600 text-red-600">
+        🤖 Tanya Promo
+      </button>
+      <button onclick="switchTab('db')" id="tab-db" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800">
+        📂 Database (<span id="countBadge">0</span>)
+      </button>
+      <button onclick="switchTab('upload')" id="tab-upload" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800">
+        ⬆️ Upload Promo
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5">
+
+    <!-- TAB 1: TANYA AI PROMO -->
+    <section id="view-chat" class="space-y-4">
+      <!-- Search / Prompt Box -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+        <form onsubmit="handleAsk(event)" class="flex flex-col sm:flex-row gap-2.5">
+          <input
+            type="text"
+            id="queryInput"
+            placeholder="Cari promo apa hari ini? (contoh: Promo Samsung A37, cicilan 0%...)"
+            class="flex-1 px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-red-500 text-sm"
+            required
+          />
+          <button type="submit" id="askBtn" class="px-6 py-3 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-xl text-sm transition shadow-sm shrink-0">
+            Cari Promo
+          </button>
+        </form>
+
+        <!-- Quick Prompts -->
+        <div class="flex flex-wrap gap-2 mt-3">
+          <span class="text-[11px] text-slate-400 self-center mr-1">Coba tanya:</span>
+          <button onclick="quickAsk('Promo Samsung A37')" class="text-xs px-3 py-1 bg-slate-100 hover:bg-red-50 hover:text-red-600 rounded-full transition">Promo Samsung A37</button>
+          <button onclick="quickAsk('Cicilan 0% bulan ini')" class="text-xs px-3 py-1 bg-slate-100 hover:bg-red-50 hover:text-red-600 rounded-full transition">Cicilan 0%</button>
+          <button onclick="quickAsk('Bonus atau cashback iPhone')" class="text-xs px-3 py-1 bg-slate-100 hover:bg-red-50 hover:text-red-600 rounded-full transition">Bonus iPhone</button>
+          <button onclick="quickAsk('Promo aksesoris & VAS')" class="text-xs px-3 py-1 bg-slate-100 hover:bg-red-50 hover:text-red-600 rounded-full transition">Aksesoris & VAS</button>
+        </div>
+      </div>
+
+      <!-- Result Area -->
+      <div id="chatResult" class="space-y-4">
+        <div class="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300 text-slate-500 text-sm">
+          Ketik nama tipe HP, brand, atau jenis promo di atas.<br/>
+          Sistem bakal langsung ngecek seluruh file promo yang ada di Google Drive.
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DATABASE PROMO -->
+    <section id="view-db" class="hidden space-y-4">
+      <div class="flex flex-col sm:flex-row gap-3 justify-between items-start sm:items-center">
+        <input
+          type="text"
+          id="dbFilterInput"
+          oninput="renderDatabase()"
+          placeholder="Filter nama file atau isi promo..."
+          class="w-full sm:w-72 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+        />
+        <div class="flex flex-wrap gap-1.5" id="typeFilters">
+          <button onclick="setTypeFilter('ALL')" data-type="ALL" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">Semua</button>
+          <button onclick="setTypeFilter('GAMBAR')" data-type="GAMBAR" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-600">Gambar</button>
+          <button onclick="setTypeFilter('EXCEL')" data-type="EXCEL" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-600">Excel</button>
+          <button onclick="setTypeFilter('PPT')" data-type="PPT" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-600">PPT</button>
+          <button onclick="setTypeFilter('PDF')" data-type="PDF" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-600">PDF</button>
+        </div>
+      </div>
+
+      <div id="dbGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- TAB 3: UPLOAD PROMO -->
+    <section id="view-upload" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+        <h2 class="font-bold text-slate-900 text-base mb-1">Upload File Promo ke Google Drive</h2>
+        <p class="text-xs text-slate-500 mb-4">
+          Mendukung <strong>Gambar</strong> (JPG/PNG/WEBP), <strong>Excel/CSV</strong>, <strong>PPT/PPTX</strong>, dan <strong>PDF</strong>.
+          File akan otomatis diekstrak isinya lalu disimpan ke Google Drive & Google Sheets.
+        </p>
+
+        <div id="dropZone" onclick="document.getElementById('fileInput').click()" class="border-2 border-dashed border-slate-300 hover:border-red-500 bg-slate-50 hover:bg-red-50/30 rounded-2xl p-8 text-center cursor-pointer transition">
+          <input type="file" id="fileInput" multiple accept=".jpg,.jpeg,.png,.webp,.xlsx,.xls,.csv,.ppt,.pptx,.pdf" class="hidden" onchange="handleFiles(this.files)" />
+          <div class="text-3xl mb-2">📤</div>
+          <p class="text-sm font-semibold text-slate-700">Klik atau tarik file promo ke sini</p>
+          <p class="text-xs text-slate-400 mt-1">Bisa pilih banyak file sekaligus</p>
+        </div>
+
+        <div id="uploadLog" class="mt-4 space-y-2"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Setting -->
+  <div id="settingsModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-slate-900">Pengaturan Koneksi</h3>
+        <button onclick="closeSettings()" class="text-slate-400 hover:text-slate-700 text-xl">&times;</button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Google Apps Script Web App URL</label>
+          <input type="url" id="cfgGasUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+          <p class="text-[11px] text-slate-400 mt-1">Wajib diisi agar data tersinkron ke Google Drive & Sheets.</p>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Gemini API Key (Opsional untuk Tim)</label>
+          <input type="password" id="cfgGeminiKey" placeholder="AIza..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+          <p class="text-[11px] text-slate-400 mt-1">Wajib untuk Admin saat <strong>Upload Gambar/PDF</strong> (OCR AI). Jika kosong di HP tim, pencarian tetap jalan dengan mode pencarian kata kunci.</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeSettings()" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
+        <button onclick="saveSettings()" class="px-4 py-2 text-xs font-semibold bg-red-600 hover:bg-red-700 text-white rounded-lg">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Detail Ekstraksi -->
+  <div id="detailModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-xl flex flex-col max-h-[85vh]">
+      <div class="flex items-center justify-between border-b pb-3">
+        <div>
+          <h3 id="detailTitle" class="font-bold text-slate-900 text-sm"></h3>
+          <span id="detailBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600"></span>
+        </div>
+        <button onclick="document.getElementById('detailModal').classList.add('hidden'); document.getElementById('detailModal').classList.remove('flex')" class="text-slate-400 hover:text-slate-700 text-xl">&times;</button>
+      </div>
+      <pre id="detailText" class="flex-1 overflow-y-auto mt-3 p-3 bg-slate-50 rounded-xl text-xs whitespace-pre-wrap font-sans text-slate-700 border border-slate-200"></pre>
+      <div class="pt-3 flex justify-end gap-2">
+        <a id="detailDriveLink" href="#" target="_blank" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-lg">Buka File Asli di Drive ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // KONFIGURASI DEFAULT (Paste URL Web App Apps Script lo di sini!)
+    // Agar semua HP tim toko yang buka link GitHub langsung otomatis connect
+    // =========================================================================
+    const DEFAULT_GAS_URL = 'GANTI_DENGAN_URL_WEB_APP_APPS_SCRIPT_LO';
+
+    let promos = [];
+    let activeTypeFilter = 'ALL';
+
+    function getGasUrl() {
+      const saved = localStorage.getItem('gas_url');
+      if (saved) return saved;
+      return DEFAULT_GAS_URL.startsWith('http') ? DEFAULT_GAS_URL : '';
+    }
+
+    function getGeminiKey() {
+      return localStorage.getItem('gemini_key') || '';
+    }
+
+    // Tabs
+    function switchTab(tab) {
+      ['chat', 'db', 'upload'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tab-' + t);
+        if (t === tab) {
+          btn.classList.add('border-red-600', 'text-red-600', 'font-semibold');
+          btn.classList.remove('border-transparent', 'text-slate-500');
+        } else {
+          btn.classList.remove('border-red-600', 'text-red-600', 'font-semibold');
+          btn.classList.add('border-transparent', 'text-slate-500');
+        }
+      });
+    }
+
+    // Settings
+    function openSettings() {
+      document.getElementById('cfgGasUrl').value = getGasUrl();
+      document.getElementById('cfgGeminiKey').value = getGeminiKey();
+      const m = document.getElementById('settingsModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeSettings() {
+      const m = document.getElementById('settingsModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    function saveSettings() {
+      const url = document.getElementById('cfgGasUrl').value.trim();
+      const key = document.getElementById('cfgGeminiKey').value.trim();
+      if (url) localStorage.setItem('gas_url', url);
+      else localStorage.removeItem('gas_url');
+      if (key) localStorage.setItem('gemini_key', key);
+      else localStorage.removeItem('gemini_key');
+      closeSettings();
+      fetchPromos();
+    }
+
+    // Fetch Data from Google Sheets (via Apps Script)
+    async function fetchPromos() {
+      const url = getGasUrl();
+      const dot = document.getElementById('syncDot');
+      const txt = document.getElementById('syncText');
+
+      if (!url) {
+        dot.className = 'w-2 h-2 rounded-full bg-red-500 inline-block';
+        txt.textContent = 'Belum terhubung (Isi URL di Setting)';
+        return;
+      }
+
+      dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse inline-block';
+      txt.textContent = 'Menarik data dari Google Sheets...';
+
+      try {
+        const res = await fetch(url);
+        const json = await res.json();
+        if (json.status === 'ok') {
+          promos = (json.data || []).reverse();
+          document.getElementById('countBadge').textContent = promos.length;
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-500 inline-block';
+          txt.textContent = `Terhubung • ${promos.length} promo siap dicari`;
+          renderDatabase();
+        } else {
+          throw new Error(json.message || 'Gagal membaca data');
+        }
+      } catch (err) {
+        dot.className = 'w-2 h-2 rounded-full bg-red-500 inline-block';
+        txt.textContent = 'Gagal sync: ' + err.message;
+      }
+    }
+
+    // Type Detection
+    function detectType(filename) {
+      const ext = filename.split('.').pop().toLowerCase();
+      if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) return 'GAMBAR';
+      if (['xlsx', 'xls', 'csv'].includes(ext)) return 'EXCEL';
+      if (['ppt', 'pptx'].includes(ext)) return 'PPT';
+      if (ext === 'pdf') return 'PDF';
+      return 'LAINNYA';
+    }
+
+    function typeBadgeClass(tipe) {
+      if (tipe === 'GAMBAR') return 'bg-purple-100 text-purple-700';
+      if (tipe === 'EXCEL') return 'bg-emerald-100 text-emerald-700';
+      if (tipe === 'PPT') return 'bg-orange-100 text-orange-700';
+      if (tipe === 'PDF') return 'bg-red-100 text-red-700';
+      return 'bg-slate-100 text-slate-700';
+    }
+
+    // Render Database Tab
+    function setTypeFilter(type) {
+      activeTypeFilter = type;
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        if (btn.dataset.type === type) {
+          btn.className = 'filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white';
+        } else {
+          btn.className = 'filter-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-600';
+        }
+      });
+      renderDatabase();
+    }
+
+    function renderDatabase() {
+      const q = (document.getElementById('dbFilterInput').value || '').toLowerCase();
+      const grid = document.getElementById('dbGrid');
+      const filtered = promos.filter(p => {
+        const matchType = activeTypeFilter === 'ALL' || p.tipe === activeTypeFilter;
+        const matchText = !q || (p.nama_file + ' ' + p.hasil_ekstrak).toLowerCase().includes(q);
+        return matchType && matchText;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-xl p-6 text-center text-slate-400 text-sm border border-dashed">Tidak ada file promo yang cocok.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((p, i) => `
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded ${typeBadgeClass(p.tipe)}">${p.tipe}</span>
+              <span class="text-[10px] text-slate-400">${(p.tanggal || '').slice(0,10)}</span>
+            </div>
+            <h4 class="font-semibold text-slate-900 text-sm mt-2 break-words">${p.nama_file}</h4>
+            <p class="text-xs text-slate-500 mt-1 line-clamp-2">${(p.hasil_ekstrak || '').slice(0, 140)}...</p>
+          </div>
+          <div class="flex gap-2 pt-2 border-t border-slate-100">
+            <button onclick="openDetail('${p.id}')" class="flex-1 py-1.5 text-xs font-medium bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700">Lihat Teks</button>
+            ${p.file_url ? `<a href="${p.file_url}" target="_blank" class="flex-1 py-1.5 text-xs font-semibold bg-red-50 hover:bg-red-100 rounded-lg text-red-600 text-center">Buka File ↗</a>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openDetail(id) {
+      const p = promos.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('detailTitle').textContent = p.nama_file;
+      document.getElementById('detailBadge').textContent = p.tipe;
+      document.getElementById('detailText').textContent = p.hasil_ekstrak || '(Tidak ada teks)';
+      const link = document.getElementById('detailDriveLink');
+      if (p.file_url) { link.href = p.file_url; link.classList.remove('hidden'); }
+      else { link.classList.add('hidden'); }
+      const m = document.getElementById('detailModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    // Upload & Extraction
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function extractWithGemini(base64, mimeType, fileName) {
+      const key = getGeminiKey();
+      if (!key) throw new Error('Gemini API Key belum diisi di Setting (diperlukan untuk membaca Gambar/PDF).');
+
+      const prompt = `Ekstrak seluruh informasi promo dari file "${fileName}" secara lengkap dan terstruktur:
+- Nama Produk / Tipe HP
+- Harga / Diskon / Cashback / Cicilan
+- Bonus / Gift / Trade-in / Bundling
+- Periode promo & Syarat Ketentuan
+Tulis dengan rapi tanpa menghilangkan angka atau kode promo.`;
+
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: mimeType, data: base64 } }
+            ]
+          }]
+        })
+      });
+      const json = await res.json();
+      if (json.error) throw new Error(json.error.message);
+      return json.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    }
+
+    async function extractExcel(file) {
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+      let out = '';
+      wb.SheetNames.forEach(name => {
+        const csv = XLSX.utils.sheet_to_csv(wb.Sheets[name]);
+        out += `\n--- Sheet: ${name} ---\n${csv}\n`;
+      });
+      return out.trim();
+    }
+
+    async function extractPPTX(file) {
+      const buf = await file.arrayBuffer();
+      const zip = await JSZip.loadAsync(buf);
+      let text = '';
+      const slides = Object.keys(zip.files).filter(f => f.startsWith('ppt/slides/slide') && f.endsWith('.xml')).sort();
+      for (const s of slides) {
+        const xml = await zip.files[s].async('text');
+        const matches = xml.match(/<a:t>(.*?)<\/a:t>/g) || [];
+        const slideText = matches.map(m => m.replace(/<\/?a:t>/g, '')).join(' ');
+        if (slideText.trim()) text += `\n[${s.split('/').pop()}] ${slideText}\n`;
+      }
+      return text.trim() || '(Tidak ditemukan teks di slide PPTX)';
+    }
+
+    async function handleFiles(fileList) {
+      const url = getGasUrl();
+      if (!url) {
+        alert('Isi dulu Google Apps Script Web App URL di menu Setting!');
+        openSettings();
+        return;
+      }
+
+      const log = document.getElementById('uploadLog');
+      for (const file of Array.from(fileList)) {
+        const item = document.createElement('div');
+        item.className = 'p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs flex justify-between items-center';
+        item.innerHTML = `<span class="font-medium truncate mr-2">${file.name}</span><span class="text-amber-600 font-semibold">Membaca file...</span>`;
+        log.prepend(item);
+
+        try {
+          const tipe = detectType(file.name);
+          const base64 = await fileToBase64(file);
+          let extracted = '';
+
+          if (tipe === 'GAMBAR' || tipe === 'PDF') {
+            extracted = await extractWithGemini(base64, file.type || (tipe === 'PDF' ? 'application/pdf' : 'image/jpeg'), file.name);
+          } else if (tipe === 'EXCEL') {
+            extracted = await extractExcel(file);
+          } else if (tipe === 'PPT') {
+            extracted = await extractPPTX(file);
+          } else {
+            extracted = await file.text();
+          }
+
+          item.lastElementChild.textContent = 'Mengupload ke Drive...';
+
+          const payload = {
+            nama_file: file.name,
+            tipe: tipe,
+            mimeType: file.type || 'application/octet-stream',
+            base64: base64,
+            hasil_ekstrak: extracted.slice(0, 45000) // Batas aman sel Google Sheets
+          };
+
+          const res = await fetch(url, {
+            method: 'POST',
+            body: JSON.stringify(payload)
+          });
+          const json = await res.json();
+          if (json.status !== 'ok') throw new Error(json.message);
+
+          item.className = 'p-3 rounded-xl border border-emerald-200 bg-emerald-50 text-xs flex justify-between items-center';
+          item.lastElementChild.className = 'text-emerald-700 font-bold';
+          item.lastElementChild.textContent = '✓ Tersimpan di Drive';
+          await fetchPromos();
+        } catch (err) {
+          item.className = 'p-3 rounded-xl border border-red-200 bg-red-50 text-xs flex justify-between items-center';
+          item.lastElementChild.className = 'text-red-600 font-semibold';
+          item.lastElementChild.textContent = 'Gagal: ' + err.message;
+        }
+      }
+    }
+
+    // Drag & Drop UX
+    const dz = document.getElementById('dropZone');
+    ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('border-red-500'); }));
+    ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('border-red-500'); }));
+    dz.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
+
+    // Ask AI / Smart Search
+    function quickAsk(text) {
+      document.getElementById('queryInput').value = text;
+      handleAsk(new Event('submit'));
+    }
+
+    async function handleAsk(e) {
+      e.preventDefault();
+      const q = document.getElementById('queryInput').value.trim();
+      const box = document.getElementById('chatResult');
+      const btn = document.getElementById('askBtn');
+
+      if (!promos.length) {
+        box.innerHTML = `<div class="bg-amber-50 text-amber-800 p-4 rounded-xl text-sm border border-amber-200">Database promo masih kosong atau belum terhubung ke Google Sheets.</div>`;
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Mencari...';
+      box.innerHTML = `<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-sm text-slate-500">Sedang mengecek seluruh file promo di Google Drive...</div>`;
+
+      // Cari file yang relevan dengan kata kunci (biar konteks ringan & akurat)
+      const keywords = q.toLowerCase().split(/\s+/).filter(w => w.length > 1);
+      const matched = promos.filter(p => {
+        const hay = (p.nama_file + ' ' + p.hasil_ekstrak).toLowerCase();
+        return keywords.some(k => hay.includes(k));
+      });
+      const sourcesToUse = matched.length ? matched : promos.slice(0, 10);
+
+      const geminiKey = getGeminiKey();
+      let htmlAnswer = '';
+
+      try {
+        if (geminiKey) {
+          const context = sourcesToUse.map(p =>
+            `=== FILE: ${p.nama_file} (${p.tipe}) ===\n${(p.hasil_ekstrak || '').slice(0, 4000)}`
+          ).join('\n\n');
+
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [{
+                  text: `Kamu adalah AI Promo Assistant untuk tim toko Erafone. Jawab pertanyaan user secara singkat, rapi (poin-poin: Nama Promo, Detail Diskon/Cashback/Cicilan/Bonus, Periode/Syarat), dan sebutkan nama file sumbernya. Hanya gunakan data di bawah ini, jangan mengarang.\n\nPertanyaan: "${q}"\n\nData Promo:\n${context}`
+                }]
+              }]
+            })
+          });
+          const json = await res.json();
+          const md = json.candidates?.[0]?.content?.parts?.[0]?.text || 'Tidak ditemukan jawaban.';
+          htmlAnswer = `<div class="prose text-sm text-slate-700">${marked.parse(md)}</div>`;
+        } else {
+          // Mode Fallback Tanpa API Key (cocok untuk HP tim toko)
+          if (!matched.length) {
+            htmlAnswer = `<p class="text-sm text-slate-600">Tidak ditemukan kecocokan kata kunci untuk <strong>"${q}"</strong>. (Tip: Isi Gemini API Key di Setting untuk jawaban AI yang lebih pintar.)</p>`;
+          } else {
+            htmlAnswer = `
+              <p class="text-xs text-slate-500 mb-3">Ditemukan <strong>${matched.length}</strong> file promo yang cocok (Mode Pencarian Cepat):</p>
+              <div class="space-y-3">
+                ${matched.map(p => `
+                  <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                    <div class="font-bold text-slate-900 text-xs">${p.nama_file} <span class="font-normal text-slate-500">(${p.tipe})</span></div>
+                    <p class="text-xs text-slate-600 mt-1 whitespace-pre-line">${(p.hasil_ekstrak || '').slice(0, 450)}...</p>
+                  </div>
+                `).join('')}
+              </div>
+            `;
+          }
+        }
+
+        const sourceCards = matched.map(p => `
+          <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${typeBadgeClass(p.tipe)}">${p.tipe}</span>
+              <p class="text-xs font-semibold text-slate-800 truncate mt-1">${p.nama_file}</p>
+            </div>
+            <div class="flex gap-1.5 shrink-0">
+              <button onclick="openDetail('${p.id}')" class="px-2.5 py-1 text-[11px] bg-slate-100 hover:bg-slate-200 rounded-lg font-medium">Teks</button>
+              ${p.file_url ? `<a href="${p.file_url}" target="_blank" class="px-2.5 py-1 text-[11px] bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold">Buka ↗</a>` : ''}
+            </div>
+          </div>
+        `).join('');
+
+        box.innerHTML = `
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+            <div class="text-xs font-bold text-red-600 uppercase tracking-wide mb-2">Hasil untuk: "${q}"</div>
+            ${htmlAnswer}
+          </div>
+          ${sourceCards ? `<div class="space-y-2"><div class="text-xs font-semibold text-slate-500">File Sumber di Google Drive:</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${sourceCards}</div></div>` : ''}
+        `;
+      } catch (err) {
+        box.innerHTML = `<div class="bg-red-50 text-red-700 p-4 rounded-xl text-sm border border-red-200">Terjadi kesalahan: ${err.message}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Cari Promo';
+      }
+    }
+
+    // Init
+    fetchPromos();
+  </script>
+</body>
+</html>
