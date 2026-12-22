@@ -962,42 +962,114 @@ function callGemini(parts) {
       return new Date(y, m, d, 23, 59, 59, 999);
     }
 
+    function normalizeYear(rawYear, fallbackYear) {
+      if (!rawYear) return fallbackYear;
+      const n = Number(rawYear);
+      if (n < 100) return 2000 + n;
+      return n;
+    }
+
+    function extractDatesAndRanges(text, refDate) {
+      const monthNames = Object.keys(MONTHS_ID).join('|');
+      const sep = '[\\s_]*';
+      const dash = '(?:-|–|—|s\\/?d|to|sampai)';
+      const datePart = `(\\d{1,2})${sep}(${monthNames})(?:${sep}(20\\d{2}|\\d{2})(?!\\d))?`;
+      const rangeRe = new RegExp(`${datePart}${sep}${dash}${sep}${datePart}`, 'gi');
+
+      const rangeEnds = [];
+      for (const m of String(text || '').matchAll(rangeRe)) {
+        const sDay = Number(m[1]);
+        const sMonth = MONTHS_ID[String(m[2] || '').toLowerCase()];
+        const sYearRaw = m[3];
+        const eDay = Number(m[4]);
+        const eMonth = MONTHS_ID[String(m[5] || '').toLowerCase()];
+        const eYearRaw = m[6];
+        if (sMonth === undefined || eMonth === undefined) continue;
+
+        let eYear;
+        if (eYearRaw) {
+          eYear = normalizeYear(eYearRaw, refDate.getFullYear());
+        } else if (sYearRaw) {
+          const sYear = normalizeYear(sYearRaw, refDate.getFullYear());
+          eYear = eMonth < sMonth ? sYear + 1 : sYear;
+        } else {
+          // Cross-year fallback (e.g., 9 Des - 3 Jan while today is Dec 2026)
+          const curYear = refDate.getFullYear();
+          eYear = eMonth < sMonth ? (refDate.getMonth() >= sMonth ? curYear + 1 : curYear) : curYear;
+        }
+        const dt = parseDateValue(eYear, eMonth, eDay);
+        if (dt) rangeEnds.push(dt);
+      }
+
+      // Same-month range: "1 - 31 Des 2026" or "12–15 Jan_27"
+      const sameMonthRangeRe = new RegExp(`(\\d{1,2})${sep}${dash}${sep}(\\d{1,2})${sep}(${monthNames})(?:${sep}(20\\d{2}|\\d{2})(?!\\d))?`, 'gi');
+      for (const m of String(text || '').matchAll(sameMonthRangeRe)) {
+        const eDay = Number(m[2]);
+        const eMonth = MONTHS_ID[String(m[3] || '').toLowerCase()];
+        if (eMonth === undefined) continue;
+        const eYear = normalizeYear(m[4], refDate.getFullYear());
+        const dt = parseDateValue(eYear, eMonth, eDay);
+        if (dt) rangeEnds.push(dt);
+      }
+
+      // Explicit end phrase: "berakhir 3 Jan 2027", "s/d 3 Jan_27", "valid until 7 Feb 27"
+      const endPhraseRe = new RegExp(`(?:s\\/?d|sampai|until|valid\\s*until|berakhir|expired)[^\\n\\r]{0,25}?${datePart}`, 'gi');
+      const explicitEnds = [];
+      for (const m of String(text || '').matchAll(endPhraseRe)) {
+        const eDay = Number(m[1]);
+        const eMonth = MONTHS_ID[String(m[2] || '').toLowerCase()];
+        if (eMonth === undefined) continue;
+        const eYear = normalizeYear(m[3], refDate.getFullYear());
+        const dt = parseDateValue(eYear, eMonth, eDay);
+        if (dt) explicitEnds.push(dt);
+      }
+
+      // Standalone dates (supports 2-digit & 4-digit year with space/underscore/no space)
+      const standaloneDates = [];
+      for (const m of String(text || '').matchAll(new RegExp(datePart, 'gi'))) {
+        const d = Number(m[1]);
+        const mIdx = MONTHS_ID[String(m[2] || '').toLowerCase()];
+        if (mIdx === undefined) continue;
+        const y = normalizeYear(m[3], refDate.getFullYear());
+        const dt = parseDateValue(y, mIdx, d);
+        if (dt) standaloneDates.push(dt);
+      }
+      for (const m of String(text || '').matchAll(/\b(20\d{2})[-/](0?[1-9]|1[0-2])[-/](0?[1-9]|[12]\d|3[01])\b/g)) {
+        const dt = parseDateValue(m[1], Number(m[2]) - 1, m[3]);
+        if (dt) standaloneDates.push(dt);
+      }
+      for (const m of String(text || '').matchAll(/\b(0?[1-9]|[12]\d|3[01])[-/](0?[1-9]|1[0-2])[-/](20\d{2})\b/g)) {
+        const dt = parseDateValue(m[3], Number(m[2]) - 1, m[1]);
+        if (dt) standaloneDates.push(dt);
+      }
+
+      return { rangeEnds, explicitEnds, standaloneDates };
+    }
+
     function detectPeriodStatus(promo) {
-      const combined = `${promo.nama_file || ''} ${promo.hasil_ekstrak || ''}`;
+      const fileName = String(promo.nama_file || '');
+      const bodyText = String(promo.hasil_ekstrak || '');
       const now = new Date();
       const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-      const dates = [];
 
-      [...combined.matchAll(/\b(20\d{2})[-/](0?[1-9]|1[0-2])[-/](0?[1-9]|[12]\d|3[01])\b/g)].forEach(m => {
-        const dt = parseDateValue(m[1], Number(m[2]) - 1, m[3]);
-        if (dt) dates.push(dt);
-      });
-      [...combined.matchAll(/\b(0?[1-9]|[12]\d|3[01])[-/](0?[1-9]|1[0-2])[-/](20\d{2})\b/g)].forEach(m => {
-        const dt = parseDateValue(m[3], Number(m[2]) - 1, m[1]);
-        if (dt) dates.push(dt);
-      });
+      const pickLatest = (arr) => arr.length ? arr.slice().sort((a, b) => b - a)[0] : null;
 
-      const monthNames = Object.keys(MONTHS_ID).join('|');
-      const rangeRegex = new RegExp(`(?:(\\d{1,2})\\s*(?:-|–|—|s/d|sd|to|sampai)\\s*)?(\\d{1,2})\\s*(${monthNames})\\s*(20\\d{2})?`, 'gi');
-      [...combined.matchAll(rangeRegex)].forEach(m => {
-        const mIdx = MONTHS_ID[String(m[3] || '').toLowerCase()];
-        if (mIdx === undefined) return;
-        const yr = m[4] ? Number(m[4]) : (mIdx >= 10 && now.getMonth() <= 1 ? now.getFullYear() - 1 : now.getFullYear());
-        const dt = parseDateValue(yr, mIdx, m[2]);
-        if (dt) dates.push(dt);
-      });
+      // Priority 1: Always trust the END date of a range inside the filename
+      const fn = extractDatesAndRanges(fileName, now);
+      let candidateEnd =
+        pickLatest(fn.rangeEnds) ||
+        pickLatest(fn.explicitEnds) ||
+        pickLatest(fn.standaloneDates);
 
-      const endPhraseRegex = new RegExp(`(?:periode|berlaku|s/?d|sampai|until|valid|berakhir|expired)[^\\n\\r]{0,35}?(\\d{1,2})\\s*(${monthNames})\\s*(20\\d{2})?`, 'gi');
-      let explicitEndDate = null;
-      [...combined.matchAll(endPhraseRegex)].forEach(m => {
-        const mIdx = MONTHS_ID[String(m[2] || '').toLowerCase()];
-        if (mIdx === undefined) return;
-        const yr = m[3] ? Number(m[3]) : now.getFullYear();
-        const dt = parseDateValue(yr, mIdx, m[1]);
-        if (dt && (!explicitEndDate || dt > explicitEndDate)) explicitEndDate = dt;
-      });
+      // Priority 2: If filename has no date, check the extracted body text
+      if (!candidateEnd) {
+        const bd = extractDatesAndRanges(bodyText, now);
+        candidateEnd =
+          pickLatest(bd.rangeEnds) ||
+          pickLatest(bd.explicitEnds) ||
+          pickLatest(bd.standaloneDates);
+      }
 
-      const candidateEnd = explicitEndDate || (dates.length ? dates.sort((a, b) => b - a)[0] : null);
       if (!candidateEnd) return { expired: false, label: 'Periode tidak terdeteksi', dateStr: '' };
       const dateStr = candidateEnd.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
       return candidateEnd < todayEnd
