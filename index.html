@@ -594,8 +594,8 @@
     const MAX_FILE_SIZE_MB = 20;
     const MAX_SHEET_CHUNK_CHARS = 40000;
     const MAX_AI_FILES = Infinity;         // Menyisir SEMUA file relevan di database
-    const MAX_TOTAL_AI_CONTEXT = 180000;   // Batas total karakter agar AI tetap cepat & tidak timeout
-    const MAX_AI_CONTEXT_PER_FILE = 12000; // Batas ideal per file saat menyisir banyak file
+    const MAX_TOTAL_AI_CONTEXT = 320000;   // Batas total karakter diperbesar agar promo lebih lengkap
+    const MAX_AI_CONTEXT_PER_FILE = 25000; // Batas per file diperbesar agar tabel/SKU tidak terpotong
     const PAGE_SIZE_LIVE = 12;
     const PAGE_SIZE_DB = 24;
 
@@ -663,8 +663,8 @@ function doPost(e) {
       ).join('\\n\\n');
 
       const prompt = 'Kamu adalah Assistant Promo erafone. Tanggal hari ini: ' + today + '. ' +
-        'Susun SEMUA informasi promo yang relevan untuk "' + body.query + '" secara SANGAT RAPI, CLEAN, LENGKAP, dan TERPISAH-PISAH per kategori (JANGAN digabung menjadi satu paragraf/tabel campur). ' +
-        'Pisahkan terlebih dahulu bagian **PROMO AKTIF**, lalu bagian **PROMO BERAKHIR** di paling bawah (gunakan blockquote > untuk peringatan berakhir).\\n\\n' +
+        'Susun SEMUA informasi promo yang relevan untuk "' + body.query + '" (baik aktif maupun yang perlu cek periode/berakhir) secara SANGAT RAPI, CLEAN, LENGKAP, dan TERPISAH-PISAH per kategori (JANGAN digabung menjadi satu paragraf/tabel campur). ' +
+        'Jika status periode suatu file adalah Berakhir, TETAP tampilkan baris promonya namun beri label **[PERLU CEK PERIODE / BERAKHIR]** di kolom Periode/S&K agar tidak ada promo relevan yang terlewat.\\n\\n' +
         'Untuk setiap kategori di bawah ini, WAJIB gunakan heading Markdown (##) dan tabel Markdown terpisah (jika datanya tidak ada di file, tulis singkat "- Tidak ada info di database"):\\n' +
         '## 1. Harga & Diskon Produk\\nTabel: Varian/SKU | Harga Normal (Dari) | Harga Promo (Jadi) | Potongan/Cashback | Periode/S&K\\n' +
         '## 2. Promo Bank & Cicilan\\nTabel: Bank/Leasing | Cashback/Diskon | Tenor/Cicilan | Kuota/S&K\\n' +
@@ -676,7 +676,7 @@ function doPost(e) {
         'Cantumkan referensi [Hal. X] atau nama file jika ada. Jangan singkat atau lewatkan varian/SKU. Hanya gunakan data di bawah ini.\\n\\n' +
         'Data Promo Relevan (' + sources.length + ' file):\\n' + context;
 
-      const answer = callGemini([{ text: prompt }]);
+      const answer = callGemini([{ text: prompt }], { temperature: 0 });
       return ContentService
         .createTextOutput(JSON.stringify({ status: 'ok', answer: answer }))
         .setMimeType(ContentService.MimeType.JSON);
@@ -734,11 +734,12 @@ function doPost(e) {
   }
 }
 
-function callGemini(parts) {
+function callGemini(parts, opts) {
   const apiKey = getGeminiApiKey_();
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY belum diset di Script Properties Apps Script.');
   }
+  const genConfig = Object.assign({ temperature: 0.2 }, opts || {});
 
   const models = [GEMINI_MODEL, 'gemini-2.0-flash-lite'];
   let lastErr = '';
@@ -750,7 +751,7 @@ function callGemini(parts) {
         method: 'post',
         contentType: 'application/json',
         muteHttpExceptions: true,
-        payload: JSON.stringify({ contents: [{ parts: parts }] })
+        payload: JSON.stringify({ contents: [{ parts: parts }], generationConfig: genConfig })
       });
       const code = res.getResponseCode();
       const json = JSON.parse(res.getContentText() || '{}');
@@ -781,6 +782,7 @@ function callGemini(parts) {
     let liveSearchTimer = null;
     let dbSearchTimer = null;
     let uploadUnlockedSession = false;
+    let includeExpiredInAi = true; // default sertakan semua promo yang cocok agar tidak ada yang terlewat
 
     // =========================================================================
     // HELPER KEAMANAN HTML
@@ -1024,6 +1026,24 @@ function callGemini(parts) {
       setTimeout(() => { btn.textContent = prev; }, 1800);
     }
 
+    function textFingerprint(str) {
+      const s = String(str || '');
+      if (!s.length) return '0';
+      const mid = Math.floor(s.length / 2);
+      return `${s.length}:${s.slice(0, 60)}:${s.slice(mid, mid + 60)}:${s.slice(-60)}`;
+    }
+
+    function forceReask() {
+      try {
+        Object.keys(sessionStorage).forEach(k => {
+          if (k.startsWith('ai_ask_cache_')) {
+            sessionStorage.removeItem(k);
+          }
+        });
+      } catch (_) {}
+      handleAsk(new Event('submit'), { skipCache: true });
+    }
+
     function saveSettings() {
       const url = document.getElementById('cfgGasUrl').value.trim();
       if (url) localStorage.setItem('gas_url', url);
@@ -1219,7 +1239,7 @@ function callGemini(parts) {
 
       if (!scored.length) return text.slice(0, maxChars);
 
-      scored.sort((a, b) => b.score - a.score);
+      scored.sort((a, b) => (b.score - a.score) || (a.idx - b.idx));
       const picked = [];
       let total = 0;
       for (const item of scored) {
@@ -1263,7 +1283,7 @@ function callGemini(parts) {
           return { promo: p, score, matchedTokens };
         })
         .filter(item => item.score > 0 && (tokens.length === 1 || item.matchedTokens >= 1))
-        .sort((a, b) => b.score - a.score)
+        .sort((a, b) => (b.score - a.score) || String(a.promo.id || '').localeCompare(String(b.promo.id || '')) || String(a.promo.nama_file || '').localeCompare(String(b.promo.nama_file || '')))
         .map(item => item.promo);
     }
 
@@ -1794,8 +1814,9 @@ function callGemini(parts) {
     ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('border-rose-500', 'bg-rose-50/50'); }));
     dz.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
 
-    async function handleAsk(e) {
+    async function handleAsk(e, opts = {}) {
       if (e && e.preventDefault) e.preventDefault();
+      const skipCache = Boolean(opts && opts.skipCache);
       const url = getGasUrl();
       const q = document.getElementById('queryInput').value.trim();
       const box = document.getElementById('chatResult');
@@ -1819,47 +1840,77 @@ function callGemini(parts) {
       `;
 
       const matched = findMatchingPromos(q);
-      // Menyisir SEMUA file yang cocok (atau semua file jika tidak ada match literal)
-      const sourcesToUse = matched.length ? matched : promos;
-      // Alokasi karakter dinamis agar total konteks tetap cepat dikirim & diproses AI
+      const matchedExpired = matched.filter(p => p._period.expired);
+
+      // Sertakan juga promo bank/voucher/cicilan/PWP/bundling umum (maks 8 file) agar tidak ada promo terkait yang terlewat
+      const generalPromoRe = /\b(bank|cicilan|kartu kredit|voucher|cashback|trade[\s-]?in|pwp|bundling|operator)\b/i;
+      const generalMatches = promos
+        .filter(p => !matched.some(m => m.id === p.id) && generalPromoRe.test(`${p.nama_file} ${(p.hasil_ekstrak || '').slice(0, 1500)}`))
+        .slice(0, 8);
+
+      const baseMatches = matched.length ? matched : promos;
+      const combinedMatches = [...baseMatches, ...generalMatches.filter(g => !baseMatches.some(b => b.id === g.id))];
+      const sourcesToUse = includeExpiredInAi
+        ? combinedMatches
+        : combinedMatches.filter(p => !p._period.expired);
+
+      // Alokasi karakter dinamis dengan batas bawah 8.000 agar tabel/SKU tidak mudah terpotong
       const dynamicPerFileLimit = Math.max(
-        1800,
+        8000,
         Math.min(MAX_AI_CONTEXT_PER_FILE, Math.floor(MAX_TOTAL_AI_CONTEXT / Math.max(sourcesToUse.length, 1)))
       );
       const todayIso = new Date().toISOString().slice(0, 10);
 
-      try {
-        const res = await fetch(url, {
-          method: 'POST',
-          body: JSON.stringify({
-            action: 'ask',
-            query: q,
-            today: todayIso,
-            sources: sourcesToUse.map(p => ({
-              nama_file: p.nama_file,
-              tipe: p.tipe,
-              expired: p._period.expired,
-              period_label: p._period.label,
-              hasil_ekstrak: extractRelevantContext(p.hasil_ekstrak || '', q, dynamicPerFileLimit)
-            }))
-          })
-        });
-        const json = await parseJsonSafe(res);
-        if (json.status !== 'ok') throw new Error(json.message || 'Gagal memproses AI di server');
+      const preparedSources = sourcesToUse
+        .map(p => ({
+          id: p.id,
+          nama_file: p.nama_file,
+          tipe: p.tipe,
+          expired: p._period.expired,
+          period_label: p._period.label,
+          hasil_ekstrak: extractRelevantContext(p.hasil_ekstrak || '', q, dynamicPerFileLimit)
+        }))
+        .sort((a, b) => String(a.nama_file || '').localeCompare(String(b.nama_file || '')) || String(a.id || '').localeCompare(String(b.id || '')));
 
-        const matchedExpired = sourcesToUse.filter(p => p._period.expired);
+      const cacheKey = 'ai_ask_cache_v3:' + todayIso + ':' + (includeExpiredInAi ? 'ALL' : 'ACT') + ':' + q.toLowerCase() + ':' + preparedSources.map(s => s.id + ':' + textFingerprint(s.hasil_ekstrak)).join('|');
+      let cachedAnswer = null;
+      if (!skipCache) {
+        try {
+          const rawCache = sessionStorage.getItem(cacheKey);
+          if (rawCache) cachedAnswer = JSON.parse(rawCache);
+        } catch (_) {}
+      }
+
+      try {
+        let json;
+        if (cachedAnswer && cachedAnswer.answer) {
+          json = { status: 'ok', answer: cachedAnswer.answer, _fromCache: true };
+        } else {
+          const res = await fetch(url, {
+            method: 'POST',
+            body: JSON.stringify({
+              action: 'ask',
+              query: q,
+              today: todayIso,
+              sources: preparedSources
+            })
+          });
+          json = await parseJsonSafe(res);
+          if (json.status !== 'ok') throw new Error(json.message || 'Gagal memproses AI di server');
+          try { sessionStorage.setItem(cacheKey, JSON.stringify({ answer: json.answer, ts: Date.now() })); } catch (_) {}
+        }
+
         const expiredLinksHtml = matchedExpired.map(p =>
-          `<button type="button" onclick="goToDbFile('${escapeHtml(p.id)}')" class="inline-flex items-center gap-1 underline decoration-amber-600/70 hover:text-rose-700 hover:decoration-rose-600 font-bold mx-1 text-left transition">📄 ${escapeHtml(p.nama_file)}</button>`
-        ).join(', ');
+          `<button type="button" onclick="goToDbFile('${escapeHtml(p.id)}')" class="inline-flex items-center gap-1 underline decoration-amber-600/70 hover:text-rose-700 hover:decoration-rose-600 font-bold text-left transition">📄 ${escapeHtml(p.nama_file)}</button>`
+        ).join('');
         const warningBanner = matchedExpired.length
           ? `<div class="mb-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs overflow-hidden">
                <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
-                 <span class="font-bold">⚠ Ada ${matchedExpired.length} file promo berakhir</span>
-                 <button type="button" id="toggleExpiredBtn" onclick="toggleExpiredWarning()" class="px-3 py-1 rounded-lg bg-amber-200/80 hover:bg-amber-300 text-amber-950 font-bold text-[11px] transition">Tampilkan</button>
+                 <span class="font-bold">⚠ ${matchedExpired.length} file terdeteksi berakhir (${includeExpiredInAi ? 'tetap disertakan dengan label' : 'disembunyikan'})</span>
+                 <button type="button" id="toggleExpiredBtn" onclick="toggleExpiredWarning()" class="px-3 py-1 rounded-lg bg-amber-200/80 hover:bg-amber-300 text-amber-950 font-bold text-[11px] transition">Lihat Nama File</button>
                </div>
-               <div id="expiredWarningList" class="hidden px-3.5 pb-3 pt-1 border-t border-amber-200/80 leading-relaxed">
-                 <div class="text-[11px] text-amber-800 mb-1.5">Klik nama file di bawah untuk langsung ke Database &amp; hapus:</div>
-                 <div class="flex flex-wrap gap-1.5">${expiredLinksHtml}</div>
+               <div id="expiredWarningList" class="hidden px-3.5 pb-3 pt-1.5 border-t border-amber-200/80">
+                 <div class="flex flex-wrap gap-x-3 gap-y-1.5">${expiredLinksHtml}</div>
                </div>
              </div>`
           : '';
@@ -1877,10 +1928,13 @@ function callGemini(parts) {
                 <span class="w-7 h-7 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center text-xs font-bold shrink-0">✨</span>
                 <div class="min-w-0">
                   <div class="text-xs font-extrabold text-slate-800 truncate">Ringkasan Terstruktur: <span class="text-rose-600">"${escapeHtml(q)}"</span></div>
-                  <div class="text-[11px] text-slate-400">Menyisir ${sourcesToUse.length} dari ${matched.length || promos.length} file database</div>
+                  <div class="text-[11px] text-slate-400">Menyisir ${sourcesToUse.length} dari ${matched.length || promos.length} file database${json._fromCache ? ' • Instan (Cache konsisten)' : ''}</div>
                 </div>
               </div>
-              <button type="button" onclick="copyAiSummary()" id="copySummaryBtn" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold shrink-0">📋 Copy Hasil</button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="forceReask()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold">↻ Sisir Ulang</button>
+                <button type="button" onclick="copyAiSummary()" id="copySummaryBtn" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">📋 Copy Hasil</button>
+              </div>
             </div>
             ${warningBanner}
             ${htmlAnswer}
@@ -1912,18 +1966,12 @@ function callGemini(parts) {
       const btn = document.getElementById('toggleExpiredBtn');
       if (!list || !btn) return;
       const isHidden = list.classList.toggle('hidden');
-      btn.textContent = isHidden ? 'Tampilkan' : 'Sembunyikan';
+      btn.textContent = isHidden ? 'Lihat Nama File' : 'Sembunyikan';
     }
 
     function goToDbFile(id) {
       const p = promos.find(x => String(x.id) === String(id));
       if (!p) return;
-      switchTab('db');
-      activeTypeFilter = 'ALL';
-      const filterInput = document.getElementById('dbFilterInput');
-      if (filterInput) filterInput.value = p.nama_file || '';
-      dbDisplayLimit = PAGE_SIZE_DB;
-      renderDatabase();
       openDetail(p.id);
     }
 
@@ -2041,28 +2089,132 @@ function callGemini(parts) {
 
       const sorted = sourceList
         .slice()
-        .filter(p => p && String(p.nama_file || '').trim().length >= 4)
+        .filter(p => p && String(p.nama_file || '').trim().length >= 2)
         .sort((a, b) => String(b.nama_file || '').length - String(a.nama_file || '').length);
 
       const defaultPdf = sorted.find(p => p.tipe === 'PDF') || sorted[0];
 
-      const makeBtn = (p, pageNum) => {
+      const normalizeForMatch = (s) => String(s || '')
+        .toLowerCase()
+        .replace(/[’']/g, "'")
+        .replace(/\.(pdf|xlsx?|csv|pptx?|jpe?g|png|webp)$/gi, ' ')
+        .replace(/\(part\s*\d+\/\d+\)/gi, ' ')
+        .replace(/\b(?:december|desember|des)\b/g, 'dec')
+        .replace(/\b(?:november)\b/g, 'nov')
+        .replace(/\b(?:october|oktober|okt)\b/g, 'oct')
+        .replace(/\b(?:september|sept)\b/g, 'sep')
+        .replace(/\b(?:january|januari)\b/g, 'jan')
+        .replace(/\b(?:february|februari)\b/g, 'feb')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+
+      const stopWords = new Set(['pdf', 'xlsx', 'xls', 'csv', 'pptx', 'ppt', 'hal', 'halaman', 'page', 'ref', 'file', 'sumber', 'dan', 'the', 'for', 'with', 'region', 'update', 'rev', 'final', 'part']);
+
+      const getTokens = (s) => normalizeForMatch(s)
+        .split(/\s+/)
+        .filter(t => t.length >= 2 && !stopWords.has(t));
+
+      const scoreSourceByName = (rawName, pageNum = 0) => {
+        const refNorm = normalizeForMatch(rawName);
+        const refTokens = getTokens(rawName);
+        const refCompact = refNorm.replace(/\s+/g, '');
+        if (!refNorm && !refTokens.length) return null;
+
+        let best = null;
+        let bestScore = 0;
+
+        for (const p of sorted) {
+          const pNorm = normalizeForMatch(p.nama_file);
+          const pCompact = pNorm.replace(/\s+/g, '');
+          const pTokens = getTokens(p.nama_file);
+          let score = 0;
+
+          if (refCompact.length >= 5 && pCompact === refCompact) score += 100;
+          else if (refCompact.length >= 6 && pCompact.includes(refCompact)) score += 60;
+          else if (pCompact.length >= 6 && refCompact.includes(pCompact)) score += 55;
+
+          if (refTokens.length && pTokens.length) {
+            let matched = 0;
+            for (const rt of refTokens) {
+              if (pTokens.includes(rt) || pCompact.includes(rt)) matched += 1;
+            }
+            if (matched > 0) {
+              score += matched * 12;
+              score += (matched / refTokens.length) * 35;
+              score += (matched / pTokens.length) * 15;
+            }
+          }
+
+          if (score > 0 && pageNum) {
+            const marker = new RegExp(`\\[Hal\\.\\s*${pageNum}\\]`, 'i');
+            if (marker.test(p.hasil_ekstrak || '')) score += 18;
+          }
+
+          if (score > bestScore) {
+            bestScore = score;
+            best = p;
+          }
+        }
+
+        // Minimal threshold supaya tidak salah loncat ke file yang tidak relevan
+        return bestScore >= 15 ? best : null;
+      };
+
+      const makeBtn = (p, pageNum, labelOverride) => {
         if (!p) return '';
         const safeId = escapeHtml(p.id);
         const safePage = pageNum ? Number(pageNum) : 0;
-        const label = 'Lihat file';
+        const label = labelOverride || (safePage ? `Hal. ${safePage}` : 'Lihat file');
         const titleText = safePage ? `${p.nama_file || ''} (Hal. ${safePage})` : (p.nama_file || '');
         if (p._period && p._period.expired) {
-          return `<button type="button" onclick="goToDbFile('${safeId}')" class="inline-flex items-center gap-1 text-amber-900 bg-amber-100 hover:bg-amber-200 px-2 py-0.5 rounded-md text-[11px] font-bold border border-amber-300/80 transition ml-1 whitespace-nowrap" title="Promo berakhir — ${escapeHtml(titleText)} (klik untuk ke Database)">⚠ ${label}</button>`;
+          return `<button type="button" onclick="goToDbFile('${safeId}')" class="inline-flex items-center gap-1 text-amber-900 bg-amber-100 hover:bg-amber-200 px-2 py-0.5 rounded-md text-[11px] font-bold border border-amber-300/80 transition ml-1 whitespace-nowrap" title="Promo berakhir — ${escapeHtml(titleText)} (klik untuk ke Database)">⚠ ${escapeHtml(label)}</button>`;
         }
-        return `<button type="button" onclick="openRefFile('${safeId}', ${safePage})" class="inline-flex items-center gap-1 text-rose-700 bg-rose-50 hover:bg-rose-100 px-2 py-0.5 rounded-md text-[11px] font-bold border border-rose-200 transition ml-1 whitespace-nowrap" title="Buka ${escapeHtml(titleText)}">📄 ${label} ↗</button>`;
+        return `<button type="button" onclick="openRefFile('${safeId}', ${safePage})" class="inline-flex items-center gap-1 text-rose-700 bg-rose-50 hover:bg-rose-100 px-2 py-0.5 rounded-md text-[11px] font-bold border border-rose-200 transition ml-1 whitespace-nowrap" title="Buka ${escapeHtml(titleText)}">📄 ${escapeHtml(label)} ↗</button>`;
       };
 
-      const findSourceForPage = (pageNum) => {
-        if (!pageNum) return defaultPdf;
-        const marker = new RegExp(`\\[Hal\\.\\s*${pageNum}\\]`, 'i');
-        return sorted.find(p => marker.test(p.hasil_ekstrak || '')) || defaultPdf;
+      const findSourceForContext = (pageNum, contextText) => {
+        const ctx = String(contextText || '');
+        // 1. Prioritaskan nama file yang muncul langsung di baris/sel tabel yang sama
+        const byExactName = sorted.find(p => {
+          const n = String(p.nama_file || '').trim().toLowerCase();
+          return n.length >= 4 && ctx.toLowerCase().includes(n);
+        });
+        if (byExactName) return byExactName;
+
+        // 2. Fuzzy token scoring dari teks di baris tabel
+        const byFuzzyCtx = scoreSourceByName(ctx, pageNum);
+        if (byFuzzyCtx) return byFuzzyCtx;
+
+        // 3. Cocokkan dengan kata kunci pencarian aktif + cek nama file dulu
+        const q = (document.getElementById('queryInput')?.value || '').trim().toLowerCase();
+        const qTokens = q.split(/\s+/).filter(t => t.length >= 3);
+
+        // Prioritaskan file yang namanya cocok dengan kata kunci pencarian aktif
+        const nameQueryMatches = qTokens.length
+          ? sorted.filter(p => qTokens.some(t => (p._nameLow || '').includes(t)))
+          : [];
+
+        if (pageNum) {
+          const marker = new RegExp(`\\[Hal\\.\\s*${pageNum}\\]`, 'i');
+          if (nameQueryMatches.length) {
+            const nmPage = nameQueryMatches.find(p => marker.test(p.hasil_ekstrak || ''));
+            if (nmPage) return nmPage;
+            return nameQueryMatches[0];
+          }
+          const pageMatches = sorted.filter(p => marker.test(p.hasil_ekstrak || ''));
+          if (pageMatches.length) {
+            const byHayQuery = pageMatches.find(p => qTokens.some(t => (p._hay || '').includes(t)));
+            if (byHayQuery) return byHayQuery;
+          }
+        }
+
+        if (nameQueryMatches.length) return nameQueryMatches[0];
+
+        const byQueryOnly = sorted.find(p => qTokens.some(t => (p._hay || '').includes(t)));
+        return byQueryOnly || defaultPdf;
       };
+
+      const findSourceByFuzzyName = (rawName, pageNum = 0) => scoreSourceByName(rawName, pageNum);
 
       const container = document.createElement('div');
       container.innerHTML = htmlStr;
@@ -2077,10 +2229,17 @@ function callGemini(parts) {
 
       for (const node of textNodes) {
         let text = node.nodeValue;
+        const rowContext = (node.parentElement?.closest('tr')?.innerText || node.parentElement?.textContent || '');
         let changed = false;
         const btnMap = {};
+        const addToken = (htmlBtn) => {
+          const token = `__BTN_${Math.random().toString(36).slice(2)}__`;
+          btnMap[token] = htmlBtn;
+          changed = true;
+          return token;
+        };
 
-        // 1. Ganti referensi nama file (beserta [Hal. X] jika ada)
+        // 1. Ganti referensi nama file persis (beserta [Hal. X] jika ada)
         for (const p of sorted) {
           const name = String(p.nama_file || '').trim();
           const lowName = name.toLowerCase().replace(/[’]/g, "'");
@@ -2091,42 +2250,69 @@ function callGemini(parts) {
             let start = idx;
             const before = text.slice(Math.max(0, idx - 40), idx);
             const prefixMatch = before.match(/\(?\s*(?:(?:Ref|FILE|Sumber|File)\s*:\s*)?$/i);
-            if (prefixMatch) {
-              start = idx - prefixMatch[0].length;
-            }
+            if (prefixMatch) start = idx - prefixMatch[0].length;
 
             let end = idx + name.length;
-            const after = text.slice(end, end + 30);
+            const after = text.slice(end, end + 40);
             let pageNum = 0;
-            const pageMatch = after.match(/^\s*\[Hal\.\s*(\d+)\]/i);
+            const pageMatch = after.match(/^\s*[\[(]?(?:Hal\.?|Halaman|Page|p\.)\s*(\d+)[\])]?/i);
             if (pageMatch) {
               pageNum = Number(pageMatch[1]);
               end += pageMatch[0].length;
             }
             const closeParenMatch = text.slice(end, end + 5).match(/^\s*\)/);
-            if (closeParenMatch) {
-              end += closeParenMatch[0].length;
-            }
+            if (closeParenMatch) end += closeParenMatch[0].length;
 
-            const token = `__BTN_${Math.random().toString(36).slice(2)}__`;
-            btnMap[token] = makeBtn(p, pageNum);
-            text = text.slice(0, start) + token + text.slice(end);
-            changed = true;
-
+            const lbl = pageNum ? `Hal. ${pageNum}` : 'Lihat file';
+            text = text.slice(0, start) + addToken(makeBtn(p, pageNum, lbl)) + text.slice(end);
             idx = normText().indexOf(lowName);
           }
         }
 
-        // 2. Ganti SEMUA referensi halaman berdiri sendiri seperti [Hal. 22], [Hal. 19, 22], (Hal. 44)
-        const standalonePageRe = /\[\s*Hal\.\s*(\d+)(?:\s*[-–,]\s*\d+)*\s*\]|\(\s*Hal\.\s*(\d+)(?:\s*[-–,]\s*\d+)*\s*\)/gi;
-        text = text.replace(standalonePageRe, (match, p1, p2) => {
-          const pageNum = Number(p1 || p2 || 0);
-          const targetSource = findSourceForPage(pageNum);
-          if (!targetSource) return match;
-          const token = `__BTN_${Math.random().toString(36).slice(2)}__`;
-          btnMap[token] = makeBtn(targetSource, pageNum);
-          changed = true;
-          return token;
+        // 1.5. Ganti referensi kurung dengan format [Hal. X, Nama File] atau [Hal. 1, 17. Nama File]
+        const bracketPageAndNameRe = /[\[(]\s*(?:Hal\.?|Halaman|Page|p\.)\s*(\d+(?:\s*[-–,]\s*\d+)*)\s*[,;.\-–]\s*([^\])]{3,140})\s*[\])]/gi;
+        text = text.replace(bracketPageAndNameRe, (match, numsStr, rawFileName) => {
+          const nums = numsStr.split(/\s*[-–,]\s*/).map(Number).filter(Boolean);
+          const targetSource = findSourceByFuzzyName(rawFileName, nums[0] || 0);
+          if (!targetSource || !nums.length) return match;
+          return nums.map(num => addToken(makeBtn(targetSource, num, `Hal. ${num}`))).join(' ');
+        });
+
+        // 2. Ganti referensi halaman berdiri sendiri: [Hal. 22], (Hal. 44), [Hal. 19, 22], [Halaman 5], (p. 12)
+        const standalonePageRe = /[\[(]\s*(?:Hal\.?|Halaman|Page|p\.)\s*(\d+(?:\s*[-–,]\s*\d+)*)\s*[\])]/gi;
+        text = text.replace(standalonePageRe, (match, numsStr) => {
+          const nums = numsStr.split(/\s*[-–,]\s*/).map(Number).filter(Boolean);
+          if (!nums.length) return match;
+          return nums.map(num => {
+            const targetSource = findSourceForContext(num, rowContext);
+            return targetSource ? addToken(makeBtn(targetSource, num, `Hal. ${num}`)) : match;
+          }).join(' ');
+        });
+
+        // 3. Ganti referensi teks "Hal. 12" / "Halaman 12" tanpa kurung
+        const barePageRe = /\b(?:Hal\.|Halaman)\s*(\d+)\b/gi;
+        text = text.replace(barePageRe, (match, p1) => {
+          const num = Number(p1 || 0);
+          const targetSource = findSourceForContext(num, rowContext);
+          return targetSource ? addToken(makeBtn(targetSource, num, `Hal. ${num}`)) : match;
+        });
+
+        // 4. Ganti nama file dengan ekstensi (.pdf, .xlsx, .xls, .csv, .pptx, .jpg, .png, .webp) yang tidak persis sama
+        const extFileRe = /\(?\[?([\w\-\.\s]{3,80}\.(?:pdf|xlsx?|csv|pptx?|jpe?g|png|webp))\]?\)?/gi;
+        text = text.replace(extFileRe, (match, fname) => {
+          const p = findSourceByFuzzyName(fname);
+          return p ? addToken(makeBtn(p, 0, 'Lihat file')) : match;
+        });
+
+        // 5. Ganti referensi nama file di dalam kurung siku [Nama File] (tanpa ekstensi), contoh: [OPPO Brief Dec 2026 - Region 5]
+        const bracketFileRe = /\[([^\[\]]{4,140})\]/g;
+        text = text.replace(bracketFileRe, (match, inner) => {
+          if (/^__BTN_/.test(inner)) return match;
+          const cleanInner = inner.trim();
+          // Abaikan label peringatan seperti [PERLU CEK PERIODE / BERAKHIR] atau [Alt: ...]
+          if (/^(?:perlu\s*cek|berakhir|aktif|alt\b|note|catatan|promo\s*berakhir|tidak\s*ada)/i.test(cleanInner)) return match;
+          const p = findSourceByFuzzyName(cleanInner, 0);
+          return p ? addToken(makeBtn(p, 0, 'Lihat file')) : match;
         });
 
         if (changed) {
