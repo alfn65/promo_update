@@ -181,6 +181,17 @@
   </style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
+  <div id="splash" style="display:none;position:fixed;inset:0;z-index:99999;background:#710a25 url('splash.jpg') center/cover no-repeat;transition:opacity .4s"></div>
+  <script>
+    // Layar pembuka hanya saat dibuka sebagai aplikasi
+    (function () {
+      var el = document.getElementById('splash');
+      if (!(matchMedia('(display-mode: standalone)').matches || navigator.standalone)) return;
+      el.style.display = 'block';
+      setTimeout(function () { el.style.opacity = '0'; }, 1500);
+      setTimeout(function () { el.remove(); }, 1900);
+    })();
+  </script>
 
   <!-- Top Accent Strip -->
   <div class="h-1 w-full bg-gradient-to-r from-rose-500 via-amber-400 to-rose-700"></div>
@@ -257,7 +268,7 @@
     <section id="view-chat" class="space-y-4 animate-fade">
       <div class="rounded-3xl hero-mesh p-5 sm:p-7 text-white shadow-2xl relative overflow-hidden border border-white/10">
         <div class="relative z-10">
-          <h2 class="text-xl sm:text-3xl font-extrabold tracking-tight mb-3">🔍 Mau cari promo apa ? Ketik disini</h2>
+          <h2 class="text-xl sm:text-3xl font-extrabold tracking-tight mb-3">🔍 Mau cari promo apa ? ketik disini</h2>
 
           <form onsubmit="handleAsk(event)" class="flex flex-col sm:flex-row gap-2.5">
             <div class="relative flex-1">
@@ -607,7 +618,7 @@
     // =========================================================================
     // KONFIGURASI DEFAULT & PASSWORD
     // =========================================================================
-    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwP2_qvAw4CPOE7UEQ6ktCnYxKbqHCaXU_7LgJ2KgC5Wff43zHKRUdF33l5BQU3nHP3hQ/exec';
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwDdQaTrkecPSxpJxFOWiPXL1IMhX0No_vw3bxwQJFoxzwm9igdrKCsYRMLY5D2Gr5r8A/exec';
     const ADMIN_PASSWORD = '1222';
     const MAX_FILE_SIZE_MB = 20;
     const MAX_SHEET_CHUNK_CHARS = 40000;
@@ -842,7 +853,7 @@ function callGemini(parts, opts) {
       const iconUrl = 'data:image/webp;base64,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';
       const appleIcon = document.createElement('link');
       appleIcon.rel = 'apple-touch-icon';
-      appleIcon.href = iconUrl;
+      appleIcon.href = 'icon-192.png';
       document.head.appendChild(appleIcon);
 
       // iOS tidak diberi manifest supaya ikon layar utama menyimpan link lengkap (termasuk ?gas=)
@@ -956,9 +967,9 @@ function callGemini(parts, opts) {
     }
 
     function getGasUrl() {
-      const saved = localStorage.getItem('gas_url');
-      if (saved) return saved;
-      return DEFAULT_GAS_URL.startsWith('http') ? DEFAULT_GAS_URL : '';
+      // URL yang tertanam di file ini selalu menang atas URL lama yang tersimpan di HP
+      if (DEFAULT_GAS_URL.startsWith('http')) return DEFAULT_GAS_URL;
+      return localStorage.getItem('gas_url') || '';
     }
 
     function switchTab(tab) {
