@@ -142,6 +142,20 @@
     }
     .prose tbody tr:nth-child(even) td { background: #f8fafc; }
     .prose tbody tr:hover td { background: #fff1f2; }
+    .prose h1.sec-aktif, .prose h2.sec-aktif, .prose h3.sec-aktif, .prose p.sec-aktif-judul { color: #065f46; background: #ecfdf5; border-left: 4px solid #059669; border-bottom-color: #a7f3d0; }
+    .prose .sec-aktif-judul { background: #059669 !important; color: #ffffff !important; padding: 0.55rem 0.85rem; border-radius: 0.65rem; }
+    .prose .sec-aktif-judul strong { color: #ffffff; }
+    .prose .sec-aktif th { background: #d1fae5; color: #065f46; border-bottom-color: #a7f3d0; }
+    .prose .sec-aktif tbody tr:hover td { background: #ecfdf5; }
+    .prose blockquote.sec-aktif { background: #ecfdf5; border-left-color: #059669; color: #065f46; }
+    .prose h1.sec-akhir, .prose h2.sec-akhir, .prose h3.sec-akhir, .prose p.sec-akhir-judul { color: #991b1b; background: #fef2f2; border-left: 4px solid #dc2626; border-bottom-color: #fecaca; }
+    .prose .sec-akhir-judul { background: #dc2626 !important; color: #ffffff !important; padding: 0.55rem 0.85rem; border-radius: 0.65rem; }
+    .prose .sec-akhir-judul strong { color: #ffffff; }
+    .prose .sec-akhir th { background: #fee2e2; color: #991b1b; border-bottom-color: #fecaca; }
+    .prose .sec-akhir tbody tr:hover td { background: #fef2f2; }
+    .prose blockquote.sec-akhir { background: #fef2f2; border-left-color: #dc2626; color: #991b1b; }
+    .prose .peringatan { color: #991b1b !important; background: #fef2f2 !important; border-left: 4px solid #dc2626 !important; border-radius: 0.65rem; padding: 0.65rem 0.9rem; }
+    .prose .peringatan :is(p, li, strong, em, h1, h2, h3, h4) { color: #991b1b; }
     .tab-active {
       background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
       color: #ffffff;
@@ -303,7 +317,7 @@
             <button type="button" onclick="toggleLiveStatusFilter('ACTIVE')" id="ls-ACTIVE" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">
               Promo Aktif (<span id="lsActiveCount">0</span>)
             </button>
-            <button type="button" onclick="toggleLiveStatusFilter('EXPIRED')" id="ls-EXPIRED" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition">
+            <button type="button" onclick="toggleLiveStatusFilter('EXPIRED')" id="ls-EXPIRED" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition">
               Promo Berakhir (<span id="lsExpiredCount">0</span>)
             </button>
             <button type="button" onclick="handleAsk(new Event('submit'))" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-rose-600 hover:bg-rose-700 text-white ml-0.5 transition">
@@ -589,17 +603,17 @@
     // =========================================================================
     // KONFIGURASI DEFAULT & PASSWORD
     // =========================================================================
-    const DEFAULT_GAS_URL = 'GANTI_DENGAN_URL_WEB_APP_APPS_SCRIPT_LO';
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwP2_qvAw4CPOE7UEQ6ktCnYxKbqHCaXU_7LgJ2KgC5Wff43zHKRUdF33l5BQU3nHP3hQ/exec';
     const ADMIN_PASSWORD = '1222';
     const MAX_FILE_SIZE_MB = 20;
     const MAX_SHEET_CHUNK_CHARS = 40000;
-    const MAX_AI_FILES = Infinity;         // Menyisir SEMUA file relevan di database
-    const MAX_TOTAL_AI_CONTEXT = 320000;   // Batas total karakter diperbesar agar promo lebih lengkap
+    const MAX_AI_FILES = 50;         // Menyisir SEMUA file relevan di database
+    const MAX_TOTAL_AI_CONTEXT = 150000;   // Batas total karakter diperbesar agar promo lebih lengkap
     const MAX_AI_CONTEXT_PER_FILE = 25000; // Batas per file diperbesar agar tabel/SKU tidak terpotong
     const PAGE_SIZE_LIVE = 12;
     const PAGE_SIZE_DB = 24;
 
-    const GAS_SCRIPT_TEMPLATE = `const FOLDER_ID = 'GANTI_DENGAN_ID_FOLDER_DRIVE_LO';
+    const GAS_SCRIPT_TEMPLATE = `const FOLDER_ID = '1lGeptso0XCJAf2cVDdvqwiXzFhBBmV3r';
 const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 function getGeminiApiKey_() {
@@ -741,7 +755,8 @@ function callGemini(parts, opts) {
   }
   const genConfig = Object.assign({ temperature: 0.2 }, opts || {});
 
-  const models = [GEMINI_MODEL, 'gemini-2.0-flash-lite'];
+  const models = [GEMINI_MODEL, 'gemini-3.1-flash-lite'];
+  const errors = [];
   let lastErr = '';
 
   for (const model of models) {
@@ -761,15 +776,17 @@ function callGemini(parts, opts) {
       }
 
       lastErr = json.error?.message || ('HTTP ' + code);
+      errors.push(model + ' (' + code + '): ' + lastErr);
       if (code === 400 && /API key not valid/i.test(lastErr)) {
         throw new Error(lastErr);
       }
       const isOverload = code === 503 || code === 429 || /high demand|overloaded|unavailable/i.test(lastErr);
-      if (!isOverload && code !== 404) throw new Error(lastErr);
-      Utilities.sleep(800);
+      if (code === 404) break;
+      if (!isOverload) throw new Error(lastErr);
+      Utilities.sleep(3000 * (attempt + 1));
     }
   }
-  throw new Error(lastErr || 'Semua model sedang sibuk');
+  throw new Error('AI gagal. ' + errors.join(' | '));
 }`;
 
     let promos = [];
@@ -819,30 +836,21 @@ function callGemini(parts, opts) {
       appleIcon.href = iconUrl;
       document.head.appendChild(appleIcon);
 
-      const manifest = {
-        name: 'Assistant Promo erafone',
-        short_name: 'Promo erafone',
-        start_url: window.location.href,
-        display: 'standalone',
-        background_color: '#f8fafc',
-        theme_color: '#e11d48',
-        icons: [
-          { src: iconUrl, sizes: '192x192', type: 'image/webp', purpose: 'any maskable' },
-          { src: iconUrl, sizes: '512x512', type: 'image/webp', purpose: 'any maskable' }
-        ]
-      };
-      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-      const manifestLink = document.createElement('link');
-      manifestLink.rel = 'manifest';
-      manifestLink.href = URL.createObjectURL(blob);
-      document.head.appendChild(manifestLink);
-
+      // iOS tidak diberi manifest supaya ikon layar utama menyimpan link lengkap (termasuk ?gas=)
+      if (!isIOS() && location.protocol.startsWith('http')) {
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = 'manifest.webmanifest';
+        document.head.appendChild(manifestLink);
+      }
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-        const swCode = `self.addEventListener('fetch', () => {});`;
-        const swBlob = new Blob([swCode], { type: 'application/javascript' });
-        navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+        navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW gagal', err));
       }
     })();
+
+    function isIOS() {
+      return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
 
     function isAppInstalled() {
       const standaloneDisplay = window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches;
@@ -859,6 +867,7 @@ function callGemini(parts, opts) {
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
+      localStorage.removeItem('pwa_installed'); // browser menawarkan lagi = belum terpasang
       syncInstallButtonVisibility();
     });
 
@@ -880,6 +889,16 @@ function callGemini(parts, opts) {
         deferredInstallPrompt = null;
         syncInstallButtonVisibility();
       } else {
+        if (isIOS()) {
+          const saved = localStorage.getItem('gas_url');
+          if (saved) {
+            const u = new URL(location.href);
+            u.searchParams.set('gas', saved);
+            history.replaceState(null, '', u);
+          }
+          alert('Di iPhone/iPad: buka link ini di Safari, tekan tombol Bagikan, pilih "Tambahkan ke Layar Utama", lalu tekan Tambah.');
+          return;
+        }
         const m = document.getElementById('installGuideModal');
         m.classList.remove('hidden'); m.classList.add('flex');
       }
@@ -894,9 +913,10 @@ function callGemini(parts, opts) {
     // SHARE LINK TIM
     // =========================================================================
     function buildShareUrl() {
-      const base = window.location.origin + window.location.pathname;
+      const base = (window.location.origin + window.location.pathname).replace(/index\.html$/, '');
       const gas = getGasUrl();
-      return gas ? `${base}?gas=${encodeURIComponent(gas)}` : base;
+      // URL yang sudah tertanam di DEFAULT_GAS_URL tidak perlu ikut di link
+      return gas && gas !== DEFAULT_GAS_URL ? `${base}?gas=${encodeURIComponent(gas)}` : base;
     }
 
     function openShareModal() {
@@ -1080,6 +1100,24 @@ function callGemini(parts, opts) {
       return n < 100 ? 2000 + n : n;
     }
 
+    // Tahun yang tidak ditulis ditebak dari tanggal upload (yang terdekat)
+    function inferYear(monthIdx, refDate) {
+      const diff = monthIdx - refDate.getMonth();
+      return refDate.getFullYear() + (diff < -6 ? 1 : diff > 6 ? -1 : 0);
+    }
+
+    // "Periode Desember" tanpa tanggal: berlaku sampai akhir bulan itu
+    function extractMonthEnds(text, refDate, needsKeyword) {
+      const names = 'januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember|december';
+      const prefix = needsKeyword ? '(?:periode|promo|berlaku|bulan)[^\\n\\d]{0,20}?' : '';
+      const re = new RegExp(`${prefix}(?<![a-z])(${names})(?![a-z])(?:[\\s_]*(20\\d{2}))?`, 'gi');
+      return [...String(text || '').matchAll(re)].map(m => {
+        const month = MONTHS_ID[m[1].toLowerCase()];
+        const year = m[2] ? Number(m[2]) : inferYear(month, refDate);
+        return new Date(year, month + 1, 0, 23, 59, 59, 999);
+      });
+    }
+
     function extractDatesAndRanges(text, refDate) {
       const monthNames = Object.keys(MONTHS_ID).join('|');
       const sep = '[\\s_]*';
@@ -1100,8 +1138,7 @@ function callGemini(parts, opts) {
           const sYear = normalizeYear(m[3], refDate.getFullYear());
           eYear = eMonth < sMonth ? sYear + 1 : sYear;
         } else {
-          const curYear = refDate.getFullYear();
-          eYear = eMonth < sMonth ? (refDate.getMonth() >= sMonth ? curYear + 1 : curYear) : curYear;
+          eYear = inferYear(eMonth, refDate);
         }
         const dt = parseDateValue(eYear, eMonth, eDay);
         if (dt) rangeEnds.push(dt);
@@ -1111,7 +1148,7 @@ function callGemini(parts, opts) {
       for (const m of String(text || '').matchAll(sameMonthRangeRe)) {
         const eMonth = MONTHS_ID[String(m[3] || '').toLowerCase()];
         if (eMonth === undefined) continue;
-        const dt = parseDateValue(normalizeYear(m[4], refDate.getFullYear()), eMonth, Number(m[2]));
+        const dt = parseDateValue(normalizeYear(m[4], inferYear(eMonth, refDate)), eMonth, Number(m[2]));
         if (dt) rangeEnds.push(dt);
       }
 
@@ -1120,7 +1157,7 @@ function callGemini(parts, opts) {
       for (const m of String(text || '').matchAll(endPhraseRe)) {
         const eMonth = MONTHS_ID[String(m[2] || '').toLowerCase()];
         if (eMonth === undefined) continue;
-        const dt = parseDateValue(normalizeYear(m[3], refDate.getFullYear()), eMonth, Number(m[1]));
+        const dt = parseDateValue(normalizeYear(m[3], inferYear(eMonth, refDate)), eMonth, Number(m[1]));
         if (dt) explicitEnds.push(dt);
       }
 
@@ -1128,7 +1165,7 @@ function callGemini(parts, opts) {
       for (const m of String(text || '').matchAll(new RegExp(datePart, 'gi'))) {
         const mIdx = MONTHS_ID[String(m[2] || '').toLowerCase()];
         if (mIdx === undefined) continue;
-        const dt = parseDateValue(normalizeYear(m[3], refDate.getFullYear()), mIdx, Number(m[1]));
+        const dt = parseDateValue(normalizeYear(m[3], inferYear(mIdx, refDate)), mIdx, Number(m[1]));
         if (dt) standaloneDates.push(dt);
       }
       for (const m of String(text || '').matchAll(/\b(20\d{2})[-/](0?[1-9]|1[0-2])[-/](0?[1-9]|[12]\d|3[01])\b/g)) {
@@ -1148,12 +1185,19 @@ function callGemini(parts, opts) {
       const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
       const pickLatest = (arr) => arr.length ? arr.slice().sort((a, b) => b - a)[0] : null;
 
-      const fn = extractDatesAndRanges(promo.nama_file || '', now);
+      const uploaded = new Date(promo.tanggal || now);
+      const ref = Number.isNaN(uploaded.getTime()) ? now : uploaded;
+      const fn = extractDatesAndRanges(promo.nama_file || '', ref);
       let candidateEnd = pickLatest(fn.rangeEnds) || pickLatest(fn.explicitEnds) || pickLatest(fn.standaloneDates);
 
       if (!candidateEnd) {
-        const bd = extractDatesAndRanges((promo.hasil_ekstrak || '').slice(0, 6000), now);
+        const bd = extractDatesAndRanges((promo.hasil_ekstrak || '').slice(0, 6000), ref);
         candidateEnd = pickLatest(bd.rangeEnds) || pickLatest(bd.explicitEnds) || pickLatest(bd.standaloneDates);
+      }
+
+      if (!candidateEnd) {
+        candidateEnd = pickLatest(extractMonthEnds(promo.nama_file, ref, false))
+          || pickLatest(extractMonthEnds((promo.hasil_ekstrak || '').slice(0, 6000), ref, true));
       }
 
       if (!candidateEnd) return { expired: false, label: 'Periode tidak terdeteksi', dateStr: '' };
@@ -1282,7 +1326,7 @@ function callGemini(parts, opts) {
           if (!p._period.expired && score > 0) score += 3;
           return { promo: p, score, matchedTokens };
         })
-        .filter(item => item.score > 0 && (tokens.length === 1 || item.matchedTokens >= 1))
+        .filter(item => item.score > 0 && item.matchedTokens === tokens.length)
         .sort((a, b) => (b.score - a.score) || String(a.promo.id || '').localeCompare(String(b.promo.id || '')) || String(a.promo.nama_file || '').localeCompare(String(b.promo.nama_file || '')))
         .map(item => item.promo);
     }
@@ -1329,8 +1373,8 @@ function callGemini(parts, opts) {
       }
       if (btnExp) {
         btnExp.className = liveStatusFilter === 'EXPIRED'
-          ? 'px-3 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500 text-white shadow-sm transition'
-          : 'px-3 py-1.5 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition';
+          ? 'px-3 py-1.5 rounded-lg text-[11px] font-bold bg-red-600 text-white shadow-sm transition'
+          : 'px-3 py-1.5 rounded-lg text-[11px] font-bold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition';
       }
     }
 
@@ -1814,6 +1858,23 @@ function callGemini(parts, opts) {
     ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('border-rose-500', 'bg-rose-50/50'); }));
     dz.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
 
+    // Nilai "menarik": jenis benefit yang ada + nominal cashback/diskon terbesar (dalam juta, maks 10)
+    function promoAppeal(p) {
+      const text = String(p.hasil_ekstrak || '').toLowerCase();
+      const kinds = [/cashback/, /diskon|potongan/, /voucher/, /gift|bonus|gratis|free/, /(cicilan|bunga)\s*0\s*%/, /trade[\s-]?in/, /bundling/, /pwp/];
+      let score = kinds.filter(re => re.test(text)).length;
+      const money = /(?:cashback|diskon|potongan|voucher|hemat)[^\n]{0,30}?(?:rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?\s*(?:jt|juta|rb|ribu))/g;
+      let best = 0;
+      for (const m of text.matchAll(money)) {
+        const v = m[1];
+        const n = /jt|juta/.test(v) ? parseFloat(v.replace(',', '.')) * 1e6
+          : /rb|ribu/.test(v) ? parseFloat(v.replace(',', '.')) * 1e3
+          : Number(v.replace(/[.,]/g, ''));
+        if (n > best) best = n;
+      }
+      return score + Math.min(best / 1e6, 10);
+    }
+
     async function handleAsk(e, opts = {}) {
       if (e && e.preventDefault) e.preventDefault();
       const skipCache = Boolean(opts && opts.skipCache);
@@ -1850,13 +1911,20 @@ function callGemini(parts, opts) {
 
       const baseMatches = matched.length ? matched : promos;
       const combinedMatches = [...baseMatches, ...generalMatches.filter(g => !baseMatches.some(b => b.id === g.id))];
-      const sourcesToUse = includeExpiredInAi
-        ? combinedMatches
-        : combinedMatches.filter(p => !p._period.expired);
+      // Promo aktif didahulukan, jumlah file dibatasi supaya kuota AI tidak jebol
+      // Urutan: aktif, lalu tanggal upload terbaru, lalu promo paling menarik
+      const uploadDay = p => { const t = new Date(p.tanggal || 0); return Number.isNaN(t.getTime()) ? 0 : new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime(); };
+      const byActive = list => [...list].sort((a, b) =>
+        (Number(a._period.expired) - Number(b._period.expired)) ||
+        (uploadDay(b) - uploadDay(a)) ||
+        (promoAppeal(b) - promoAppeal(a)));
+      const extras = byActive(generalMatches).slice(0, 5);
+      const picked = [...byActive(baseMatches).slice(0, MAX_AI_FILES - extras.length), ...extras.filter(g => !baseMatches.includes(g))];
+      const sourcesToUse = includeExpiredInAi ? picked : picked.filter(p => !p._period.expired);
 
       // Alokasi karakter dinamis dengan batas bawah 8.000 agar tabel/SKU tidak mudah terpotong
       const dynamicPerFileLimit = Math.max(
-        8000,
+        3000,
         Math.min(MAX_AI_CONTEXT_PER_FILE, Math.floor(MAX_TOTAL_AI_CONTEXT / Math.max(sourcesToUse.length, 1)))
       );
       const todayIso = new Date().toISOString().slice(0, 10);
@@ -1940,11 +2008,30 @@ function callGemini(parts, opts) {
             ${htmlAnswer}
           </div>
         `;
+        colorSummarySections();
       } catch (err) {
         box.innerHTML = `<div class="bg-rose-50 text-rose-700 p-4 rounded-2xl text-sm border border-rose-200 font-medium">Terjadi kesalahan: ${escapeHtml(err.message)}</div>`;
       } finally {
         btn.disabled = false;
         btn.textContent = 'Ringkas AI';
+      }
+    }
+
+    // Warnai bagian Promo Aktif (hijau) dan Promo Berakhir (merah)
+    function colorSummarySections() {
+      let zone = '';
+      for (const el of document.getElementById('aiSummaryBody')?.children || []) {
+        const title = el.textContent.trim();
+        const isMain = title.length < 60 && /^\W*(\d+\.\s*)?PROMO\s+(YANG\s+|SUDAH\s+|TELAH\s+)?(AKTIF|BERAKHIR)/i.test(title);
+        // Kotak/judul "PERINGATAN: PROMO BERAKHIR" selalu merah
+        const isWarning = /^\W*PERINGATAN/i.test(title) && /BERAKHIR/i.test(title);
+        if (isWarning) {
+          el.classList.add('sec-akhir', 'peringatan');
+          if (/^H\d$/.test(el.tagName)) zone = 'sec-akhir';
+        } else if (isMain) {
+          zone = /BERAKHIR/i.test(title) ? 'sec-akhir' : 'sec-aktif';
+          el.classList.add(zone + '-judul');
+        } else if (zone) el.classList.add(zone);
       }
     }
 
@@ -2167,7 +2254,7 @@ function callGemini(parts, opts) {
         const label = labelOverride || (safePage ? `Hal. ${safePage}` : 'Lihat file');
         const titleText = safePage ? `${p.nama_file || ''} (Hal. ${safePage})` : (p.nama_file || '');
         if (p._period && p._period.expired) {
-          return `<button type="button" onclick="goToDbFile('${safeId}')" class="inline-flex items-center gap-1 text-amber-900 bg-amber-100 hover:bg-amber-200 px-2 py-0.5 rounded-md text-[11px] font-bold border border-amber-300/80 transition ml-1 whitespace-nowrap" title="Promo berakhir — ${escapeHtml(titleText)} (klik untuk ke Database)">⚠ ${escapeHtml(label)}</button>`;
+          return `<button type="button" onclick="openRefFile('${safeId}', ${safePage})" class="inline-flex items-center gap-1 text-amber-900 bg-amber-100 hover:bg-amber-200 px-2 py-0.5 rounded-md text-[11px] font-bold border border-amber-300/80 transition ml-1 whitespace-nowrap" title="Promo berakhir — ${escapeHtml(titleText)} (klik untuk ke Database)">⚠ ${escapeHtml(label)}</button>`;
         }
         return `<button type="button" onclick="openRefFile('${safeId}', ${safePage})" class="inline-flex items-center gap-1 text-rose-700 bg-rose-50 hover:bg-rose-100 px-2 py-0.5 rounded-md text-[11px] font-bold border border-rose-200 transition ml-1 whitespace-nowrap" title="Buka ${escapeHtml(titleText)}">📄 ${escapeHtml(label)} ↗</button>`;
       };
@@ -2216,6 +2303,22 @@ function callGemini(parts, opts) {
 
       const findSourceByFuzzyName = (rawName, pageNum = 0) => scoreSourceByName(rawName, pageNum);
 
+      // Pilih file untuk "(File: ...)": kemiripan nama, lalu harga/varian di baris yang sama
+      const pickRefSource = (refName, pageNum, rowText) => {
+        const tokens = getTokens(refName);
+        const prices = String(rowText || '').match(/\d{1,3}(?:\.\d{3})+/g) || [];
+        let best = null, bestScore = 0;
+        for (const p of sorted) {
+          const compact = normalizeForMatch(p.nama_file).replace(/\s+/g, '');
+          const ratio = tokens.length ? tokens.filter(t => compact.includes(t)).length / tokens.length : 0;
+          if (ratio < 0.6) continue;
+          const score = ratio * 100 + prices.filter(v => String(p._hay || '').includes(v)).length * 30
+            + (p._period && p._period.expired ? 0 : 10);
+          if (score > bestScore) { best = p; bestScore = score; }
+        }
+        return best || scoreSourceByName(refName, pageNum);
+      };
+
       const container = document.createElement('div');
       container.innerHTML = htmlStr;
 
@@ -2238,6 +2341,19 @@ function callGemini(parts, opts) {
           changed = true;
           return token;
         };
+
+        // 0. "(File: Nama)", "[Sumber: A; B, Hal. 3]" menjadi tombol
+        const labeledRefRe = /[\[(]\s*(?:File|Ref|Sumber)\s*:\s*((?:[^()\[\]]|\([^()]*\)|\[[^\[\]]*\])+?)\s*[\])]/gi;
+        text = text.replace(labeledRefRe, (match, inner) => {
+          const buttons = inner.split(';').map(part => {
+            const pm = part.match(/[,\s\[(]*(?:Hal\.?|Halaman|Page)\s*(\d+)[\])]?\s*$/i);
+            const pageNum = pm ? Number(pm[1]) : 0;
+            const name = (pm ? part.slice(0, pm.index) : part).trim();
+            const src = pickRefSource(name, pageNum, rowContext);
+            return src ? addToken(makeBtn(src, pageNum, pageNum ? `Lihat file (Hal. ${pageNum})` : 'Lihat file')) : null;
+          });
+          return buttons.every(Boolean) ? buttons.join(' ') : match;
+        });
 
         // 1. Ganti referensi nama file persis (beserta [Hal. X] jika ada)
         for (const p of sorted) {
