@@ -1894,6 +1894,11 @@ function callGemini(parts, opts) {
       return score + Math.min(best / 1e6, 10);
     }
 
+    // Setiap dibuka atau di-refresh, jawaban AI lama dibuang supaya perubahan script langsung terasa
+    try {
+      Object.keys(localStorage).filter(k => k.startsWith('ai_ask_cache_')).forEach(k => localStorage.removeItem(k));
+    } catch (_) {}
+
     async function handleAsk(e, opts = {}) {
       if (e && e.preventDefault) e.preventDefault();
       const skipCache = Boolean(opts && opts.skipCache);
