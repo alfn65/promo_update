@@ -156,6 +156,10 @@
     .prose blockquote.sec-akhir { background: #fef2f2; border-left-color: #dc2626; color: #991b1b; }
     .prose .peringatan { color: #991b1b !important; background: #fef2f2 !important; border-left: 4px solid #dc2626 !important; border-radius: 0.65rem; padding: 0.65rem 0.9rem; }
     .prose .peringatan :is(p, li, strong, em, h1, h2, h3, h4) { color: #991b1b; }
+    .prose .jawaban-judul { background: #1d4ed8; color: #ffffff; border-left: 0; margin: 0; border-radius: 0.65rem 0.65rem 0 0; }
+    .prose .jawaban { background: #eff6ff; color: #0f172a; margin: 0; padding-top: 0.6rem; padding-bottom: 0.6rem; border-left: 4px solid #1d4ed8; }
+    .prose p.jawaban { padding-left: 0.9rem; padding-right: 0.9rem; }
+    .prose ul.jawaban, .prose ol.jawaban { padding-left: 2rem; padding-right: 0.9rem; }
     .tab-active {
       background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
       color: #ffffff;
@@ -690,9 +694,14 @@ function doPost(e) {
         'Cantumkan referensi [Hal. X] atau nama file jika ada. Jangan singkat atau lewatkan varian/SKU. Hanya gunakan data di bawah ini.\\n\\n' +
         'Data Promo Relevan (' + sources.length + ' file):\\n' + context;
 
-      const answer = callGemini([{ text: prompt }], { temperature: 0 });
+      const askPrompt = 'PERTANYAAN TIM TOKO: \"' + body.query + '\".\\n' +
+        'Di bagian PALING ATAS, tanpa kalimat pembuka apa pun, buat heading \"## Jawaban\". Di bawahnya jawab seperti sedang ngobrol dengan teman satu tim: kalimat biasa yang santai, langsung ke jawabannya dulu, lalu penjelasan singkat (nama bank/produk, tenor, nominal, minimal transaksi, periode, dan hal yang perlu diperhatikan). Pakai paragraf pendek, JANGAN pakai tabel di bagian ini. ' +
+        'WAJIB akhiri tiap paragraf yang memuat fakta dengan (File: nama file disalin persis, Hal. X jika ada). ' +
+        'Jawaban hanya dari promo yang masih aktif. Kalau tidak ada di data, katakan tidak ditemukan. Setelah itu baru lanjutkan sesuai instruksi berikut.\\n\\n' + prompt;
+
+      const answer = callGemini([{ text: body.mode === 'tanya' ? askPrompt : prompt }], { temperature: 0 });
       return ContentService
-        .createTextOutput(JSON.stringify({ status: 'ok', answer: answer }))
+        .createTextOutput(JSON.stringify({ status: 'ok', answer: answer, versi: 2 }))
         .setMimeType(ContentService.MimeType.JSON);
     }
 
@@ -1302,11 +1311,21 @@ function callGemini(parts, opts) {
     }
 
     // Pencarian cepat menggunakan field yang sudah di-index (_hay & _compactHay)
+    function isQuestion(q) {
+      return /\?|(^|\s)(apa|apakah|apaan|berapa|mana|kapan|gimana|bagaimana|siapa|bisa|ada)(\s|$)/i.test(q);
+    }
+
+    function keywordsOf(q) {
+      const skip = new Set('apa apakah apaan berapa mana kapan gimana bagaimana siapa bisa ada aja saja yang untuk buat di ke dan atau dengan pakai pake kalo kalau dong ya nih sih itu ini promo promonya sekarang hari lagi gak nggak ga dapat dapet tolong kasih tau list daftar semua'.split(' '));
+      return q.toLowerCase().replace(/[?!,.]+(\s|$)/g, ' ').split(/\s+/).filter(t => t && !skip.has(t));
+    }
+
     function findMatchingPromos(rawQuery) {
       const q = (rawQuery || '').toLowerCase().trim();
       if (!q) return [];
       const compactQ = q.replace(/[\s\-_]+/g, '');
-      const tokens = q.split(/\s+/).filter(Boolean);
+      const ask = isQuestion(q);
+      const tokens = ask ? keywordsOf(q) : q.split(/\s+/).filter(Boolean);
 
       return promos
         .map(p => {
@@ -1326,8 +1345,8 @@ function callGemini(parts, opts) {
           if (!p._period.expired && score > 0) score += 3;
           return { promo: p, score, matchedTokens };
         })
-        .filter(item => item.score > 0 && item.matchedTokens === tokens.length)
-        .sort((a, b) => (b.score - a.score) || String(a.promo.id || '').localeCompare(String(b.promo.id || '')) || String(a.promo.nama_file || '').localeCompare(String(b.promo.nama_file || '')))
+        .filter(item => item.score > 0 && (ask ? item.matchedTokens > 0 : item.matchedTokens === tokens.length))
+        .sort((a, b) => (ask ? b.matchedTokens - a.matchedTokens : 0) || (b.score - a.score) || String(a.promo.id || '').localeCompare(String(b.promo.id || '')) || String(a.promo.nama_file || '').localeCompare(String(b.promo.nama_file || '')))
         .map(item => item.promo);
     }
 
@@ -1914,8 +1933,10 @@ function callGemini(parts, opts) {
       // Promo aktif didahulukan, jumlah file dibatasi supaya kuota AI tidak jebol
       // Urutan: aktif, lalu tanggal upload terbaru, lalu promo paling menarik
       const uploadDay = p => { const t = new Date(p.tanggal || 0); return Number.isNaN(t.getTime()) ? 0 : new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime(); };
-      const byActive = list => [...list].sort((a, b) =>
-        (Number(a._period.expired) - Number(b._period.expired)) ||
+      const ask = isQuestion(q);
+      const byActive = list => [...list].sort((a, b) => ask
+        ? Number(a._period.expired) - Number(b._period.expired)
+        : (Number(a._period.expired) - Number(b._period.expired)) ||
         (uploadDay(b) - uploadDay(a)) ||
         (promoAppeal(b) - promoAppeal(a)));
       const extras = byActive(generalMatches).slice(0, 5);
@@ -1936,11 +1957,11 @@ function callGemini(parts, opts) {
           tipe: p.tipe,
           expired: p._period.expired,
           period_label: p._period.label,
-          hasil_ekstrak: extractRelevantContext(p.hasil_ekstrak || '', q, dynamicPerFileLimit)
+          hasil_ekstrak: extractRelevantContext(p.hasil_ekstrak || '', ask ? keywordsOf(q).join(' ') : q, dynamicPerFileLimit)
         }))
         .sort((a, b) => String(a.nama_file || '').localeCompare(String(b.nama_file || '')) || String(a.id || '').localeCompare(String(b.id || '')));
 
-      const cacheKey = 'ai_ask_cache_v3:' + todayIso + ':' + (includeExpiredInAi ? 'ALL' : 'ACT') + ':' + q.toLowerCase() + ':' + preparedSources.map(s => s.id + ':' + textFingerprint(s.hasil_ekstrak)).join('|');
+      const cacheKey = 'ai_ask_cache_v6:' + todayIso + ':' + (includeExpiredInAi ? 'ALL' : 'ACT') + ':' + q.toLowerCase() + ':' + preparedSources.map(s => s.id + ':' + textFingerprint(s.hasil_ekstrak)).join('|');
       let cachedAnswer = null;
       if (!skipCache) {
         try {
@@ -1952,20 +1973,21 @@ function callGemini(parts, opts) {
       try {
         let json;
         if (cachedAnswer && cachedAnswer.answer) {
-          json = { status: 'ok', answer: cachedAnswer.answer, _fromCache: true };
+          json = { status: 'ok', answer: cachedAnswer.answer, versi: cachedAnswer.versi, _fromCache: true };
         } else {
           const res = await fetch(url, {
             method: 'POST',
             body: JSON.stringify({
               action: 'ask',
               query: q,
+              mode: ask ? 'tanya' : 'rangkum',
               today: todayIso,
               sources: preparedSources
             })
           });
           json = await parseJsonSafe(res);
           if (json.status !== 'ok') throw new Error(json.message || 'Gagal memproses AI di server');
-          try { sessionStorage.setItem(cacheKey, JSON.stringify({ answer: json.answer, ts: Date.now() })); } catch (_) {}
+          try { sessionStorage.setItem(cacheKey, JSON.stringify({ answer: json.answer, versi: json.versi, ts: Date.now() })); } catch (_) {}
         }
 
         const expiredLinksHtml = matchedExpired.map(p =>
@@ -1995,7 +2017,7 @@ function callGemini(parts, opts) {
               <div class="flex items-center gap-2 min-w-0">
                 <span class="w-7 h-7 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center text-xs font-bold shrink-0">✨</span>
                 <div class="min-w-0">
-                  <div class="text-xs font-extrabold text-slate-800 truncate">Ringkasan Terstruktur: <span class="text-rose-600">"${escapeHtml(q)}"</span></div>
+                  <div class="text-xs font-extrabold text-slate-800 truncate">${ask ? 'Jawaban AI' : 'Ringkasan Terstruktur'}: <span class="text-rose-600">"${escapeHtml(q)}"</span></div>
                   <div class="text-[11px] text-slate-400">Menyisir ${sourcesToUse.length} dari ${matched.length || promos.length} file database${json._fromCache ? ' • Instan (Cache konsisten)' : ''}</div>
                 </div>
               </div>
@@ -2004,6 +2026,7 @@ function callGemini(parts, opts) {
                 <button type="button" onclick="copyAiSummary()" id="copySummaryBtn" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">📋 Copy Hasil</button>
               </div>
             </div>
+            ${ask && json.versi !== 2 ? '<div class="mb-4 p-3 rounded-2xl bg-red-50 border border-red-300 text-red-800 text-xs font-bold">Apps Script masih versi lama, jadi kotak Jawaban belum muncul. Buka Setting, Copy Script, lalu terapkan sebagai Versi baru.</div>' : ''}
             ${warningBanner}
             ${htmlAnswer}
           </div>
@@ -2024,6 +2047,13 @@ function callGemini(parts, opts) {
         const title = el.textContent.trim();
         const isMain = title.length < 60 && /^\W*(\d+\.\s*)?PROMO\s+(YANG\s+|SUDAH\s+|TELAH\s+)?(AKTIF|BERAKHIR)/i.test(title);
         // Kotak/judul "PERINGATAN: PROMO BERAKHIR" selalu merah
+        const isHeading = /^H\d$/.test(el.tagName);
+        if (isHeading && /^\W*JAWABAN/i.test(title)) {
+          zone = 'jawaban';
+          el.classList.add('jawaban-judul');
+          continue;
+        }
+        if (zone === 'jawaban' && (el.tagName === 'HR' || (isHeading && /^\d/.test(title)))) zone = '';
         const isWarning = /^\W*PERINGATAN/i.test(title) && /BERAKHIR/i.test(title);
         if (isWarning) {
           el.classList.add('sec-akhir', 'peringatan');
