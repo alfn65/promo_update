@@ -176,6 +176,19 @@
       to { opacity: 1; transform: translateY(0); }
     }
     .animate-fade { animation: fadeIn 0.2s ease-out; }
+    /* Konfirmasi & animasi hapus */
+    #deleteModal .del-box { animation: popIn 0.2s ease-out; }
+    @keyframes popIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+    .card-deleting { pointer-events: none; animation: cardOut 0.55s ease-in forwards; }
+    @keyframes cardOut {
+      0%   { opacity: 1; transform: scale(1) rotate(0); }
+      25%  { opacity: 1; transform: scale(1.03) rotate(-1deg); background: #ffe4e6; }
+      100% { opacity: 0; transform: translateY(40px) scale(0.3) rotate(8deg); background: #fecdd3; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #deleteModal .del-box { animation: none; }
+      .card-deleting { animation-duration: 0.01s; }
+    }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
@@ -572,6 +585,24 @@
     </div>
   </div>
 
+  <!-- Modal Konfirmasi Hapus -->
+  <div id="deleteModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center p-4" style="z-index:60" role="alertdialog" aria-modal="true" aria-labelledby="deleteTitle" aria-describedby="deleteDesc">
+    <div class="del-box bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-2xl">🗑</div>
+      <h3 id="deleteTitle" class="font-extrabold text-slate-900 text-lg mt-3">Hapus file ini?</h3>
+      <p id="deleteName" class="text-sm font-bold text-slate-700 mt-1 break-words"></p>
+      <p id="deleteDesc" class="text-xs text-slate-500 mt-2"></p>
+      <p id="deleteError" class="hidden text-xs font-bold text-rose-600 mt-3"></p>
+      <div class="flex gap-2 mt-5">
+        <button type="button" id="deleteNoBtn" class="flex-1 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">Batal</button>
+        <button type="button" id="deleteYesBtn" class="flex-1 py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold disabled:opacity-60">Ya, hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notifikasi -->
+  <div id="toast" role="status" class="fixed left-1/2 -translate-x-1/2 bottom-6 hidden px-4 py-3 rounded-2xl text-xs font-bold text-white shadow-2xl text-center" style="z-index:70;width:max-content;max-width:90vw"></div>
+
   <!-- Modal Detail Ekstraksi -->
   <div id="detailModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
     <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl flex flex-col max-h-[85vh] animate-fade">
@@ -651,21 +682,29 @@ function doPost(e) {
 
     if (action === 'delete') {
       const data = sheet.getDataRange().getValues();
-      for (let i = 1; i < data.length; i++) {
-        if (String(data[i][0]) === String(body.id)) {
-          const fileUrl = String(data[i][3] || '');
-          const match = fileUrl.match(/[-\\w]{25,}/);
-          if (match) {
-            try { DriveApp.getFileById(match[0]).setTrashed(true); } catch (err) {}
-          }
+      const driveId = url => (String(url || '').match(/[-\\w]{25,}/) || [''])[0];
+      const target = data.slice(1).find(r => String(r[0]) === String(body.id));
+      if (!target) {
+        return ContentService
+          .createTextOutput(JSON.stringify({ status: 'error', message: 'ID tidak ditemukan' }))
+          .setMimeType(ContentService.MimeType.JSON);
+      }
+
+      // Hapus file Drive dulu. Kalau gagal, error dilempar dan baris di Sheet tetap ada.
+      const fileId = driveId(target[3]);
+      if (fileId) DriveApp.getFileById(fileId).setTrashed(true);
+
+      const deletedIds = [];
+      for (let i = data.length - 1; i >= 1; i--) {
+        const sameRow = String(data[i][0]) === String(body.id);
+        const sameFile = fileId && driveId(data[i][3]) === fileId;
+        if (sameRow || sameFile) {
+          deletedIds.push(data[i][0]);
           sheet.deleteRow(i + 1);
-          return ContentService
-            .createTextOutput(JSON.stringify({ status: 'ok' }))
-            .setMimeType(ContentService.MimeType.JSON);
         }
       }
       return ContentService
-        .createTextOutput(JSON.stringify({ status: 'error', message: 'ID tidak ditemukan' }))
+        .createTextOutput(JSON.stringify({ status: 'ok', drive_trashed: !!fileId, deleted_ids: deletedIds }))
         .setMimeType(ContentService.MimeType.JSON);
     }
 
@@ -1494,27 +1533,102 @@ function callGemini(parts, opts) {
       }
     }
 
-    async function deletePromo(id, namaFile) {
+    let toastTimer;
+    function showToast(message, ok = true) {
+      const t = document.getElementById('toast');
+      t.textContent = message;
+      t.style.background = ok ? '#047857' : '#b45309';
+      t.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), ok ? 3000 : 8000);
+    }
+
+    function deletePromo(id) {
       const url = getGasUrl();
       if (!url) { alert('Isi dulu Google Apps Script Web App URL di menu Setting!'); return; }
-      if (!confirm(`Hapus file promo "${namaFile}" dari database dan Google Drive?`)) return;
+      const target = promos.find(p => String(p.id) === String(id));
+      if (!target) return;
 
-      try {
-        const res = await fetch(url, {
-          method: 'POST',
-          body: JSON.stringify({ action: 'delete', id, nama_file: namaFile })
-        });
-        const json = await parseJsonSafe(res);
-        if (json.status !== 'ok') throw new Error(json.message || 'Gagal menghapus data');
+      // File besar dipecah jadi beberapa Part yang berbagi satu file Drive, jadi dihapus sekaligus
+      const group = target.file_url ? promos.filter(p => p.file_url === target.file_url) : [target];
 
-        promos = promos.filter(p => p.id !== id);
-        updateStats();
-        renderDatabase();
-        renderLiveProductMatches();
-        closeDetail();
-      } catch (err) {
-        alert('Gagal hapus: ' + err.message);
-      }
+      const modal = document.getElementById('deleteModal');
+      const yes = document.getElementById('deleteYesBtn');
+      const no = document.getElementById('deleteNoBtn');
+      const errorBox = document.getElementById('deleteError');
+      const opener = document.activeElement;
+
+      document.getElementById('deleteName').textContent = String(target.nama_file || '').replace(/\s\(Part \d+\/\d+\)$/, '');
+      document.getElementById('deleteDesc').textContent =
+        (group.length > 1 ? `Semua ${group.length} Part akan dihapus. ` : '') +
+        'Data hilang dari database dan file dipindahkan ke Sampah Google Drive.';
+      errorBox.classList.add('hidden');
+      yes.disabled = no.disabled = false;
+      yes.textContent = 'Ya, hapus';
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+      no.focus();
+
+      let busy = false;
+      const close = () => {
+        modal.classList.add('hidden'); modal.classList.remove('flex');
+        modal.onclick = null;
+        document.removeEventListener('keydown', onKey);
+        if (opener && opener.isConnected) opener.focus();
+      };
+      const onKey = e => { if (e.key === 'Escape' && !busy) close(); };
+      document.addEventListener('keydown', onKey);
+      no.onclick = close;
+      modal.onclick = e => { if (e.target === modal && !busy) close(); };
+
+      yes.onclick = async () => {
+        busy = true;
+        yes.disabled = no.disabled = true;
+        yes.textContent = 'Menghapus...';
+        errorBox.classList.add('hidden');
+
+        const removed = new Set();
+        let driveConfirmed = true;
+        try {
+          for (const p of group) {
+            if (removed.has(String(p.id))) continue;
+            const res = await fetch(url, {
+              method: 'POST',
+              body: JSON.stringify({ action: 'delete', id: p.id, nama_file: p.nama_file })
+            });
+            const json = await parseJsonSafe(res);
+            if (json.status !== 'ok') throw new Error(json.message || 'Gagal menghapus data');
+            if (p.file_url && !json.drive_trashed) driveConfirmed = false;
+            (json.deleted_ids || [p.id]).forEach(x => removed.add(String(x)));
+          }
+          close();
+          closeDetail();
+          await animateRemoval(removed);
+          removeLocal(removed);
+          if (driveConfirmed) showToast('File berhasil dihapus');
+          else showToast('Data terhapus, tapi penghapusan di Drive belum bisa dipastikan. Update Apps Script lalu cek folder Drive.', false);
+        } catch (err) {
+          if (removed.size) removeLocal(removed);
+          errorBox.textContent = 'Gagal hapus: ' + err.message;
+          errorBox.classList.remove('hidden');
+          yes.disabled = no.disabled = false;
+          yes.textContent = 'Coba lagi';
+          busy = false;
+        }
+      };
+    }
+
+    function animateRemoval(ids) {
+      const cards = Array.from(document.querySelectorAll('#dbGrid [data-id]')).filter(c => ids.has(c.dataset.id));
+      if (!cards.length) return Promise.resolve();
+      cards.forEach(c => c.classList.add('card-deleting'));
+      return new Promise(resolve => setTimeout(resolve, 560));
+    }
+
+    function removeLocal(ids) {
+      promos = promos.filter(p => !ids.has(String(p.id)));
+      updateStats();
+      renderDatabase();
+      renderLiveProductMatches();
     }
 
     function detectType(filename) {
@@ -1576,9 +1690,8 @@ function callGemini(parts, opts) {
       grid.innerHTML = visible.map(p => {
         const meta = typeMeta(p.tipe);
         const period = p._period;
-        const safeNameAttr = escapeHtml(p.nama_file || '').replace(/'/g, "\\'");
         return `
-          <div class="glass-card rounded-2xl p-4 shadow-sm border-l-4 ${period.expired ? 'border-l-amber-500 ring-1 ring-amber-200' : meta.border} hover:shadow-md transition flex flex-col justify-between gap-3">
+          <div data-id="${escapeHtml(p.id)}" class="glass-card rounded-2xl p-4 shadow-sm border-l-4 ${period.expired ? 'border-l-amber-500 ring-1 ring-amber-200' : meta.border} hover:shadow-md transition flex flex-col justify-between gap-3">
             <div>
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 flex-wrap">
@@ -1596,7 +1709,7 @@ function callGemini(parts, opts) {
             <div class="flex gap-2 pt-2.5 border-t border-slate-100">
               <button onclick="openDetail('${escapeHtml(p.id)}')" class="flex-1 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-xl text-slate-700 transition">Lihat Teks</button>
               ${p.file_url ? `<button type="button" onclick="openRefFile('${escapeHtml(p.id)}', 1)" class="flex-1 py-2 text-xs font-bold bg-rose-50 hover:bg-rose-100 rounded-xl text-rose-600 text-center transition">Lihat File</button>` : ''}
-              <button onclick="deletePromo('${escapeHtml(p.id)}', '${safeNameAttr}')" class="px-3 py-2 text-xs font-bold bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 rounded-xl transition" title="Hapus file">🗑</button>
+              <button type="button" onclick="deletePromo('${escapeHtml(p.id)}')" aria-label="Hapus file" class="px-3 py-2 text-xs font-bold bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 rounded-xl transition" title="Hapus file">🗑</button>
             </div>
           </div>
         `;
@@ -1629,7 +1742,7 @@ function callGemini(parts, opts) {
       if (p.file_url) { link.href = p.file_url; link.classList.remove('hidden'); }
       else { link.classList.add('hidden'); }
 
-      document.getElementById('detailDeleteBtn').onclick = () => deletePromo(p.id, p.nama_file);
+      document.getElementById('detailDeleteBtn').onclick = () => deletePromo(p.id);
       document.getElementById('detailCopyBtn').onclick = async (ev) => {
         const b = ev.currentTarget;
         try { await navigator.clipboard.writeText(p.hasil_ekstrak || ''); } catch (_) {}
