@@ -1202,6 +1202,22 @@ function callGemini(parts, opts) {
       return { rangeEnds, explicitEnds, standaloneDates };
     }
 
+    function extractClearEnds(text, refDate) {
+      // Buang catatan status seperti "per 28 Desember" / "hari ini: 28 Desember"
+      const bersih = String(text || '').replace(
+        /(hari\s*ini|saat\s*ini|\bper\b|tanggal\s+(cek|upload|pengecekan))[\s:*()\-]*(tanggal\s*)?(\d{4}-\d{2}-\d{2}|\d{1,2}[\s\/\-]*([a-z]+|\d{1,2})[\s\/\-]*(20\d{2})?)/gi, ' ');
+
+      const ends = [...extractDatesAndRanges(bersih, refDate).rangeEnds];
+
+      const bulan = Object.keys(MONTHS_ID).join('|');
+      const tanggal = `(\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[\\/\\-]\\d{1,2}[\\/\\-]20\\d{2}|\\d{1,2}[\\s_]*(?:${bulan})(?![a-z])(?:[\\s_]*20\\d{2})?)`;
+      const re = new RegExp(`(?:periode|berlaku|s\\/?d\\b|s\\.d\\.?|sampai|hingga|until|berakhir)[^\\n\\d]{0,30}?${tanggal}`, 'gi');
+      for (const m of bersih.matchAll(re)) {
+        ends.push(...extractDatesAndRanges(m[1], refDate).standaloneDates);
+      }
+      return ends;
+    }
+
     function computePeriodStatus(promo) {
       const now = new Date();
       const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
@@ -1209,17 +1225,21 @@ function callGemini(parts, opts) {
 
       const uploaded = new Date(promo.tanggal || now);
       const ref = Number.isNaN(uploaded.getTime()) ? now : uploaded;
-      const fn = extractDatesAndRanges(promo.nama_file || '', ref);
-      let candidateEnd = pickLatest(fn.rangeEnds) || pickLatest(fn.explicitEnds) || pickLatest(fn.standaloneDates);
+      // Buang cap waktu otomatis di nama file (WhatsApp/screenshot), itu bukan periode promo
+      const nama = String(promo.nama_file || '').replace(
+        /(whatsapp\s+(image|video)|screenshot|screen shot|tangkapan layar)[\s_-]*\d{4}-\d{2}-\d{2}([\s_]*(at|pukul)?[\s_]*\d{1,2}[.\-:]\d{2}([.\-:]\d{2})?(\s*[AP]M)?)?/gi, ' ');
+      const teks = String(promo.hasil_ekstrak || '');
 
-      if (!candidateEnd) {
-        const bd = extractDatesAndRanges((promo.hasil_ekstrak || '').slice(0, 6000), ref);
-        candidateEnd = pickLatest(bd.rangeEnds) || pickLatest(bd.explicitEnds) || pickLatest(bd.standaloneDates);
-      }
+      // Tanggal berakhir HANYA dari rentang ("1 - 20 Desember") atau kalimat periode ("s/d 20 Desember").
+      // Tanggal lepas (misal tanggal hari ini yang ikut ditulis AI saat membaca gambar) diabaikan.
+      const jelas = [nama, teks].flatMap(t => extractClearEnds(t, ref));
+      let candidateEnd = pickLatest(jelas);
 
+      // Tidak ada tanggal berakhir: berlaku sampai akhir bulan yang disebut, atau akhir bulan upload
       if (!candidateEnd) {
-        candidateEnd = pickLatest(extractMonthEnds(promo.nama_file, ref, false))
-          || pickLatest(extractMonthEnds((promo.hasil_ekstrak || '').slice(0, 6000), ref, true));
+        candidateEnd = pickLatest(extractMonthEnds(nama, ref, false))
+          || pickLatest(extractMonthEnds(teks, ref, true))
+          || new Date(ref.getFullYear(), ref.getMonth() + 1, 0, 23, 59, 59, 999);
       }
 
       if (!candidateEnd) return { expired: false, label: 'Periode tidak terdeteksi', dateStr: '' };
