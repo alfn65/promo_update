@@ -194,6 +194,30 @@
   </style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
+  <div id="gate" style="position:fixed;inset:0;z-index:99997;background:#710a25;display:flex;align-items:center;justify-content:center;padding:20px">
+    <form id="gateForm" style="background:#fff;border-radius:18px;padding:24px;width:100%;max-width:340px;text-align:center">
+      <h2 style="font-size:19px;font-weight:800;color:#710a25;margin-bottom:6px">Assistant Promo erafone</h2>
+      <p style="font-size:13px;color:#64748b;margin-bottom:14px">Masukkan password untuk masuk.</p>
+      <div style="position:relative"><input id="gatePass" type="password" placeholder="Password" autocomplete="current-password" required style="width:100%;padding:12px 48px 12px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px"><button type="button" id="gateEye" aria-label="Lihat password" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);padding:8px;font-size:18px" onclick="var i=document.getElementById('gatePass'),b=i.type==='password';i.type=b?'text':'password';this.textContent=b?'🙈':'👁️';this.setAttribute('aria-label',b?'Sembunyikan password':'Lihat password')">👁️</button></div>
+      <p id="gateErr" style="display:none;color:#dc2626;font-size:12px;font-weight:700;margin-top:8px">Password salah, coba lagi.</p>
+      <button type="submit" style="width:100%;margin-top:12px;padding:12px;border-radius:10px;background:#e11d48;color:#fff;font-weight:800">Masuk</button>
+    </form>
+  </div>
+  <script>
+    (function () {
+      var gate = document.getElementById('gate'), input = document.getElementById('gatePass');
+      try { if (sessionStorage.getItem('promo_masuk') === '1') return gate.remove(); } catch (_) {}
+      document.getElementById('gateForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input.value.trim().toLowerCase()));
+        var hex = Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+        if (hex !== 'fa7ed3c61311053943718e6de7499053575dca949d2b7557be6229a518fe9163') { document.getElementById('gateErr').style.display = 'block'; input.select(); return; }
+        try { sessionStorage.setItem('promo_masuk', '1'); } catch (_) {}
+        gate.remove();
+      });
+      input.focus();
+    })();
+  </script>
   <div id="splash" style="display:none;position:fixed;inset:0;z-index:99999;background:#710a25 url('splash.jpg') center/cover no-repeat;transition:opacity .4s"></div>
   <script>
     function hideLoader() { var l = document.getElementById('loader'); if (l) l.remove(); }
@@ -2166,6 +2190,7 @@ function callGemini(parts, opts) {
           </div>
         `;
         colorSummarySections();
+        addStockButton();
       } catch (err) {
         box.innerHTML = `<div class="bg-rose-50 text-rose-700 p-4 rounded-2xl text-sm border border-rose-200 font-medium">Terjadi kesalahan: ${escapeHtml(err.message)}</div>`;
       } finally {
@@ -2175,6 +2200,23 @@ function callGemini(parts, opts) {
     }
 
     // Warnai bagian Promo Aktif (hijau) dan Promo Berakhir (merah)
+    function addStockButton() {
+      const body = document.getElementById('aiSummaryBody');
+      if (!body) return;
+      const box = document.createElement('div');
+      box.style.cssText = 'margin:14px 0;text-align:center';
+      box.innerHTML = '<a href="https://alfn65.github.io/SPR-AREA/#login=sprtangban" target="_blank" rel="noopener" style="display:inline-block;background:#1d4ed8;color:#fff;font-weight:800;padding:12px 22px;border-radius:12px;text-decoration:none">📦 Cek Stok SPR TANGBAN ↗</a>';
+      // kirim nama barang yang sedang dicari ke halaman stok
+      const q = document.getElementById('queryInput').value.trim();
+      const barang = keywordsOf(q).filter(t => !['harga', 'stok', 'stock', 'cek'].includes(t)).join(' ');
+      if (barang && !/bank|cicilan|voucher|cashback/i.test(barang)) box.querySelector('a').href += '&cari=' + encodeURIComponent(barang);
+      // taruh setelah isi bagian "7. Promo PWP" yang pertama
+      const items = [...body.children];
+      const start = items.findIndex(el => /^H\d$/.test(el.tagName) && /^\W*7\..*PWP/i.test(el.textContent.trim()));
+      const next = start < 0 ? null : items.slice(start + 1).find(el => /^(H\d|HR|BLOCKQUOTE)$/.test(el.tagName));
+      body.insertBefore(box, next || null);
+    }
+
     function colorSummarySections() {
       let zone = '';
       for (const el of document.getElementById('aiSummaryBody')?.children || []) {
