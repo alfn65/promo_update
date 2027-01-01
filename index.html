@@ -14,6 +14,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script>
     if (window.pdfjsLib) {
@@ -2182,6 +2183,7 @@ function callGemini(parts, opts) {
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button" onclick="copyAiSummary()" id="copySummaryBtn" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">📋 Copy Hasil</button>
+                <button type="button" onclick="captureAiSummary()" id="captureSummaryBtn" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold">📸 Capture</button>
               </div>
             </div>
             ${ask && json.versi !== 2 ? '<div class="mb-4 p-3 rounded-2xl bg-red-50 border border-red-300 text-red-800 text-xs font-bold">Apps Script masih versi lama, jadi kotak Jawaban belum muncul. Buka Setting, Copy Script, lalu terapkan sebagai Versi baru.</div>' : ''}
@@ -2249,6 +2251,129 @@ function callGemini(parts, opts) {
       const prev = btn.textContent;
       btn.textContent = '✓ Tersalin';
       setTimeout(() => { btn.textContent = prev; }, 1500);
+    }
+
+    // =========================================================================
+    // CAPTURE HASIL JADI GAMBAR HD (lebar tetap, tabel tidak terpotong)
+    // =========================================================================
+    async function captureAiSummary() {
+      const card = document.getElementById('aiSummaryBody')?.closest('.glass-card');
+      const btn = document.getElementById('captureSummaryBtn');
+      if (!card || !btn) return;
+      if (!window.html2canvas) { alert('Fitur capture belum termuat. Cek internet lalu refresh halaman.'); return; }
+      const prev = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Memproses...';
+
+      // Salinan di luar layar, jadi hasilnya sama di HP maupun laptop
+      const stage = document.createElement('div');
+      stage.style.cssText = 'position:absolute;left:-10000px;top:0;width:1000px;background:#fff';
+      const style = document.createElement('style');
+      style.textContent = `
+        img{display:inline-block}
+        .capture-card{width:100%;border-radius:0!important;box-shadow:none!important;overflow:visible!important;animation:none!important;padding:28px!important}
+        .capture-card *{animation:none!important;transition:none!important}
+        .capture-card .truncate{overflow:visible!important;white-space:normal!important}
+        .capture-card .table-scroll{overflow:visible!important;box-shadow:none!important}
+        .capture-card table{width:100%!important;min-width:0!important}
+        .capture-card th,.capture-card td{white-space:normal!important;overflow-wrap:break-word}`;
+      const copy = card.cloneNode(true);
+      copy.classList.add('capture-card');
+      copy.classList.remove('animate-fade');
+      // buang tombol yang tidak perlu ada di gambar
+      copy.querySelectorAll('#copySummaryBtn, #captureSummaryBtn, #toggleExpiredBtn, #expiredWarningList').forEach(el => el.remove());
+      copy.querySelectorAll('a[href*="SPR-AREA"]').forEach(a => a.parentElement.remove());
+      copy.querySelectorAll('#aiSummaryBody button, #aiSummaryBody a').forEach(el => {
+        const t = document.createElement('span');
+        t.textContent = el.textContent.replace(/[📄↗]/gu, '').trim();
+        el.replaceWith(t);
+      });
+      stage.append(style, copy);
+      document.body.appendChild(stage);
+
+      try {
+        if (document.fonts) await document.fonts.ready;
+        // kalau ada tabel yang lebih lebar dari kanvas, kanvasnya dilebarkan
+        let extra = 0;
+        copy.querySelectorAll('table').forEach(t => { extra = Math.max(extra, t.offsetWidth - t.parentElement.clientWidth); });
+        if (extra > 0) stage.style.width = (1000 + extra + 4) + 'px';
+
+        const width = stage.offsetWidth;
+        const total = copy.offsetHeight;
+        const scale = 2.5;
+        // batas aman ukuran gambar untuk browser HP
+        const maxHeight = Math.floor(14000000 / (width * scale * scale));
+        const top = copy.getBoundingClientRect().top;
+        // titik potong hanya di antara baris/paragraf
+        const cuts = [...copy.querySelectorAll('tr, p, li, h1, h2, h3, h4, blockquote, .table-scroll')]
+          .map(el => Math.ceil(el.getBoundingClientRect().bottom - top))
+          .sort((a, b) => a - b);
+        const parts = [];
+        let y = 0;
+        while (y < total) {
+          let end = total;
+          if (total - y > maxHeight) {
+            end = cuts.filter(c => c > y + maxHeight * 0.5 && c <= y + maxHeight).pop() || (y + maxHeight);
+          }
+          parts.push([y, end - y]);
+          y = end;
+        }
+
+        const blobs = [];
+        for (const [start, height] of parts) {
+          const canvas = await html2canvas(copy, { scale, backgroundColor: '#ffffff', useCORS: true, y: start, height, windowWidth: Math.max(1280, width), scrollX: 0, scrollY: 0 });
+          const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+          if (!blob) throw new Error('Gambar gagal dibuat');
+          blobs.push(blob);
+        }
+        showCapturePreview(blobs);
+      } catch (err) {
+        alert('Capture gagal: ' + err.message);
+      } finally {
+        stage.remove();
+        btn.disabled = false;
+        btn.textContent = prev;
+      }
+    }
+
+    function showCapturePreview(blobs) {
+      const q = document.getElementById('queryInput').value.trim().replace(/[^a-z0-9]+/gi, '-').slice(0, 40) || 'hasil';
+      const files = blobs.map((b, i) => new File([b], `promo-${q}${blobs.length > 1 ? '-' + (i + 1) : ''}.png`, { type: 'image/png' }));
+      const urls = files.map(f => URL.createObjectURL(f));
+      const modal = document.createElement('div');
+      modal.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,10,14,.92);display:flex;flex-direction:column;padding:12px;gap:10px';
+      const bar = document.createElement('div');
+      bar.style.cssText = 'display:flex;gap:8px;justify-content:center;flex-wrap:wrap';
+      const addButton = (label, color, fn) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.style.cssText = `background:${color};color:#fff;font-weight:800;font-size:13px;padding:10px 18px;border-radius:12px`;
+        b.onclick = fn;
+        bar.appendChild(b);
+      };
+      addButton('⬇ Simpan', '#e11d48', () => files.forEach((f, i) => setTimeout(() => {
+        const a = document.createElement('a');
+        a.href = urls[i];
+        a.download = f.name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }, i * 400)));
+      if (navigator.canShare && navigator.canShare({ files })) {
+        addButton('↗ Bagikan', '#16a34a', () => navigator.share({ files }).catch(() => {}));
+      }
+      addButton('✕ Tutup', '#475569', () => { modal.remove(); urls.forEach(u => URL.revokeObjectURL(u)); });
+      const view = document.createElement('div');
+      view.style.cssText = 'flex:1;overflow:auto;text-align:center';
+      urls.forEach(u => {
+        const img = new Image();
+        img.src = u;
+        img.style.cssText = 'display:block;width:100%;max-width:800px;margin:0 auto 10px;border-radius:8px';
+        view.appendChild(img);
+      });
+      modal.append(bar, view);
+      document.body.appendChild(modal);
     }
 
     // =========================================================================
