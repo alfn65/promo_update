@@ -1634,8 +1634,11 @@ function ekstrakKeTabel_(sheet, id) {
       for (const r of tableRows) {
         const p = byId.get(String(r.id));
         if (!p || !TABLES[r.k - 1] || (cats.size && !cats.has(r.k))) continue;
-        const expired = r.akhir ? r.akhir < today : p._period.expired;
-        rows.push({ ...r, p, expired, month: r.mulai ? r.mulai.slice(0, 7) : p._month });
+        // tanggal kosong / "-" / ngaco diabaikan, lalu pakai nama file atau tanggal upload
+        const valid = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)) ? d : '';
+        const mulai = valid(r.mulai), akhir = valid(r.akhir);
+        const expired = akhir ? akhir < today : p._period.expired;
+        rows.push({ ...r, mulai, akhir, p, expired, month: mulai ? mulai.slice(0, 7) : p._month });
       }
 
       // Cocok = nama produk / kolom pertama menyebut yang dicari (bukan sekadar ada di S&K)
@@ -1653,16 +1656,28 @@ function ekstrakKeTabel_(sheet, id) {
       const pending = promos.filter(p => !p.diproses).length;
 
       const tgl = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+      // Varian selalu diawali nama produknya, mis. "Xiaomi 18 12/512GB"
+      const label = r => {
+        const nama = String(r.kolom[0] ?? '-'), produk = String(r.produk || '');
+        if (![1, 4].includes(r.k) || /^semua/i.test(produk)) return nama;
+        const ada = words(nama);
+        const kurang = words(produk).filter(w => !ada.includes(w));
+        if (!kurang.length) return nama;
+        const merek = produk.split(/\s+/)[0];
+        return `${kurang.length === 1 && kurang[0] === merek.toLowerCase() ? merek : produk} ${nama}`;
+      };
       const render = list => TABLES.map(([title, cols], i) => {
         const inCat = list.filter(r => r.k === i + 1);
         if (!inCat.length) return '';
         const months = [...new Set(inCat.map(r => r.month))].sort().reverse();
         return `<h2>${title}</h2>` + months.map(m => `<h3>Promo ${monthLabel(m)}</h3><div class="table-scroll"><table><thead><tr>${[...cols, 'Periode', 'Sumber'].map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>` +
           inCat.filter(r => r.month === m)
-            .sort((a, b) => String(a.kolom[0]).localeCompare(String(b.kolom[0])))
+            .sort((a, b) => label(a).localeCompare(label(b)))
             .map(r => {
               const periode = [tgl(r.mulai), tgl(r.akhir)].filter(Boolean).join(' – ') || r.p._period.label;
-              return `<tr>${cols.map((_, c) => `<td>${escapeHtml(String(r.kolom[c] ?? '-'))}</td>`).join('')}<td>${periode}${r.expired ? '<br><strong style="color:#b45309">⚠ BERAKHIR</strong>' : ''}</td><td>${escapeHtml(r.p.nama_file)}${r.hal ? ', Hal. ' + escapeHtml(r.hal) : ''}</td></tr>`;
+              return `<tr>${cols.map((_, c) => `<td>${escapeHtml(c ? String(r.kolom[c] ?? '-') : label(r))}</td>`).join('')}<td>${periode}${r.expired ? '<br><strong style="color:#b45309">⚠ BERAKHIR</strong>' : ''}</td><td>${r.p.file_url
+                ? `<a href="${escapeHtml(r.p.file_url)}" target="_blank" rel="noopener" style="color:#be123c;font-weight:700;text-decoration:underline">${escapeHtml(r.p.nama_file)}</a>`
+                : `<button type="button" onclick="openDetail('${escapeHtml(String(r.p.id))}')" style="color:#be123c;font-weight:700;text-decoration:underline;text-align:left">${escapeHtml(r.p.nama_file)}</button>`}${r.hal ? ', Hal. ' + escapeHtml(r.hal) : ''}</td></tr>`;
             }).join('') + '</tbody></table></div>').join('');
       }).join('');
 
