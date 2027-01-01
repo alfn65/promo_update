@@ -192,7 +192,14 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-  </style>
+      .prose .promo-aktif h2 { color:#065f46; background:#ecfdf5; border-left:4px solid #059669; border-bottom-color:#a7f3d0; }
+    .prose .promo-aktif th { color:#065f46; background:#d1fae5; border-color:#a7f3d0; }
+    .prose .promo-aktif tbody tr:hover td { background:#ecfdf5; }
+    .prose .promo-lama h2 { color:#991b1b; background:#fef2f2; border-left:4px solid #dc2626; border-bottom-color:#fecaca; }
+    .prose .promo-lama th { color:#991b1b; background:#fee2e2; border-color:#fecaca; }
+    .prose .promo-lama tbody tr:hover td { background:#fef2f2; }
+    .prose details.promo-lama > summary { color:#991b1b; }
+</style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
   <div id="gate" style="position:fixed;inset:0;z-index:99997;background:#710a25;display:flex;align-items:center;justify-content:center;padding:20px">
@@ -1658,7 +1665,14 @@ function ekstrakKeTabel_(sheet, id) {
       const known = new Set(words([q, ...terms, ...found.map(r => r.produk)].join(' ')));
       if (['xiaomi', 'redmi', 'poco'].some(w => known.has(w))) ['xiaomi', 'redmi', 'poco'].forEach(w => known.add(w));
       const generic = ['semua', 'all', 'series', 'seri', 'produk', 'tipe', 'type', 'smartphone', 'handphone', 'hp'];
-      const general = !terms.length ? [] : rows.filter(r => !r.expired && !found.includes(r) && [2, 3, 4, 5, 6].includes(r.k) &&
+      const brand = text => [...new Set((String(text).toLowerCase().replace(/_/g, ' ').match(/\b(oppo|vivo|iqoo|samsung|galaxy|xiaomi|redmi|poco|apple|iphone|ipad|macbook|realme|infinix|tecno|honor|itel|huawei)(?![a-z])/g) || [])
+        .map(b => ({ galaxy: 'samsung', redmi: 'xiaomi', poco: 'xiaomi', iphone: 'apple', ipad: 'apple', macbook: 'apple', iqoo: 'vivo' })[b] || b))];
+      const dicari = brand([...terms, ...found.map(r => r.produk)].join(' '));
+      const cocokMerek = r => {
+        const b = brand(`${r.p.nama_file} ${r.produk} ${r.kolom.join(' ')}`);
+        return !b.length || b.some(x => dicari.includes(x));
+      };
+      const general = !terms.length ? [] : rows.filter(r => cocokMerek(r) && !r.expired && !found.includes(r) && [2, 3, 4, 5, 6].includes(r.k) &&
         words(r.produk).filter(w => !generic.includes(w)).every(w => !/\d/.test(w) && known.has(w))).map(r => ({ ...r, umum: true }));
       const pending = promos.filter(p => !p.diproses).length;
 
@@ -1673,9 +1687,30 @@ function ekstrakKeTabel_(sheet, id) {
         const merek = produk.split(/\s+/)[0];
         return `${kurang.length === 1 && kurang[0] === merek.toLowerCase() ? merek : produk} ${nama}`;
       };
+      const tombol = r => `<button type="button" onclick="lihatFile('${escapeHtml(String(r.p.id))}')" style="color:#be123c;font-weight:700;text-decoration:underline;text-align:left">${escapeHtml(r.p.nama_file)}</button>`;
+      const unik = a => [...new Set(a.map(x => String(x ?? '').trim()).filter(x => x && x !== '-'))];
+      const ringkas = a => a.length ? a.slice(0, 2).map(escapeHtml).join('<br>') + (a.length > 2 ? `<br><small>+${a.length - 2} lainnya</small>` : '') : '-';
+      const tabelBank = list => {
+        const grup = new Map();
+        list.forEach(r => {
+          const key = String(r.kolom[0] || '-').toUpperCase().replace(/\(.*?\)|\bBANK\b|KARTU KREDIT/g, '').trim();
+          if (!grup.has(key)) grup.set(key, []);
+          grup.get(key).push(r);
+        });
+        const baris = [...grup.keys()].sort().map(k => {
+          const g = grup.get(k);
+          const bulan = [...new Set(g.flatMap(r => String(r.kolom[2]).match(/(?<!\d)(3|6|9|12|15|18|24|36)(?!\d)/g) || []).map(Number))].sort((a, b) => a - b);
+          const akhir = g.map(r => r.akhir).filter(Boolean).sort().pop();
+          const files = [...new Map(g.map(r => [r.p.id, r])).values()];
+          const detail = g.map(r => `<li>${escapeHtml(r.kolom.slice(1).filter(x => x && x !== '-').join(', '))}</li>`).join('');
+          return `<tr><td><strong>${escapeHtml(k)}</strong></td><td>${ringkas(unik(g.map(r => r.kolom[1])))}</td><td>${bulan.length ? bulan.join(', ') + ' bln' : ringkas(unik(g.map(r => r.kolom[2])))}</td><td>${akhir ? 's/d ' + tgl(akhir) : escapeHtml(g[0].p._period.label)}</td><td>${tombol(files[0])}${files.length > 1 ? `<details><summary>+${files.length - 1} file lain</summary>${files.slice(1).map(tombol).join('<br>')}</details>` : ''}<details><summary>Lihat S&K</summary><ul>${detail}</ul></details></td></tr>`;
+        }).join('');
+        return `<div class="table-scroll"><table><thead><tr>${['Bank/Leasing', 'Cashback/Diskon', 'Tenor', 'Periode', 'Sumber'].map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${baris}</tbody></table></div>`;
+      };
       const render = (list, semua) => TABLES.map(([title, cols], i) => {
         const inCat = list.filter(r => r.k === i + 1);
         if (!inCat.length) return semua ? `<h2>${title}</h2><p>- Tidak ada promo aktif</p>` : '';
+        if (i === 1) return `<h2>${title}</h2>` + tabelBank(inCat);
         const months = [...new Set(inCat.map(r => r.month))].sort().reverse();
         return `<h2>${title}</h2>` + months.map(m => `<h3>Promo ${monthLabel(m)}</h3><div class="table-scroll"><table><thead><tr>${[...cols, 'Periode', 'Sumber'].map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>` +
           inCat.filter(r => r.month === m)
@@ -1688,9 +1723,9 @@ function ekstrakKeTabel_(sheet, id) {
 
       const active = [...found.filter(r => !r.expired), ...general];
       const lama = found.filter(r => r.expired);
-      const html = '<h2>Promo Berjalan / Aktif</h2>' + render(active, terms.length || !cats.size) +
-        (!active.length && cats.size && !terms.length ? '<p>- Tidak ada promo aktif</p>' : '') +
-        (lama.length ? `<details style="margin-top:12px;border:1px solid #cbd5e1;border-radius:12px;padding:10px 14px"><summary style="cursor:pointer;font-weight:700">Compare promo berakhir (${lama.length})</summary>${render(lama)}</details>` : '');
+      const html = '<div class="promo-aktif"><h2>Promo Berjalan / Aktif</h2>' + render(active, terms.length || !cats.size) +
+        (!active.length && cats.size && !terms.length ? '<p>- Tidak ada promo aktif</p>' : '') + '</div>' +
+        (lama.length ? `<details class="promo-lama" style="margin-top:12px;border:1px solid #cbd5e1;border-radius:12px;padding:10px 14px"><summary style="cursor:pointer;font-weight:700">Compare promo berakhir (${lama.length})</summary>${render(lama)}</details>` : '');
 
       // bahan untuk kolom Jawaban
       let bahan = active.length ? active : rows.filter(r => !r.expired && (!cats.size || cats.has(r.k)));
