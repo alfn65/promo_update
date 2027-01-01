@@ -207,6 +207,14 @@
     .prose details.kat > summary::after { content: 'Tampilkan \25BE'; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 12px; font-weight: 700; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 3px 10px; color: #334155; }
     .prose details.kat[open] > summary::after { content: 'Sembunyikan \25B4'; }
     .capture-card details.kat > summary::after { display: none; }
+    @media (max-width: 640px) {
+      .prose h2 { font-size: 13px; padding: 8px 10px; }
+      .prose .judul-bulan { font-size: 13px; padding: 7px 10px; }
+      .prose table { font-size: 11px; }
+      .prose th { font-size: 10px; padding: 6px 7px; }
+      .prose td { font-size: 11px; padding: 6px 7px; }
+      .prose details.kat > summary::after { font-size: 10px; padding: 2px 7px; right: 8px; }
+    }
 </style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
@@ -1661,14 +1669,32 @@ function ekstrakKeTabel_(sheet, id) {
         if (tenor && r.k === 2 && !new RegExp(`(?<!\\d)${tenor}(?!\\d)`).test(r.kolom.join(' '))) continue;
         // tanggal kosong / "-" / ngaco diabaikan, lalu pakai nama file atau tanggal upload
         const valid = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)) ? d : '';
-        const mulai = valid(r.mulai), akhir = valid(r.akhir);
+        let mulai = valid(r.mulai), akhir = valid(r.akhir);
+        let salahTahun = false;
+        const diNama = computeStartMonth({ nama_file: p.nama_file, hasil_ekstrak: '', tanggal: p.tanggal });
+        if (akhir && /20\d\d/.test(p.nama_file) && akhir.slice(5, 7) === diNama.slice(5, 7) && +akhir.slice(0, 4) === +diNama.slice(0, 4) - 1) {
+          salahTahun = true;
+          akhir = diNama.slice(0, 4) + akhir.slice(4);
+          if (mulai) mulai = diNama.slice(0, 4) + mulai.slice(4);
+        }
         const expired = akhir ? akhir < today : p._period.expired;
-        rows.push({ ...r, mulai, akhir, p, expired, month: mulai ? mulai.slice(0, 7) : p._month });
+        rows.push({ ...r, mulai, akhir, salahTahun, p, expired, month: mulai ? mulai.slice(0, 7) : p._month });
       }
 
-      // Cocok = nama produk / kolom pertama menyebut yang dicari (bukan sekadar ada di S&K)
-      const found = rows.filter(r => (terms.length || !cats.size || cats.has(r.k)) && (match(`${r.produk} ${r.kolom[0]}`) ||
-        (hasModel && /^semua/i.test(r.produk) && !/kecuali/i.test(r.kolom.join(' ')) && match(r.kolom.join(' ')))));
+      // Cocok = produk yang dicari disebut di baris itu. HWE = Huawei.
+      const namaMerek = t => String(t).replace(/\bHWE\b/gi, 'Huawei');
+      const cocok = r => {
+        if (r.k === 4 && /boltech/i.test(`${r.produk} ${r.kolom.join(' ')}`)) return false;
+        const semuaKolom = r.kolom.join(' ');
+        let teks = namaMerek(`${r.produk} ${r.kolom[0]}`);
+        // Bonus, trade-in, operator: produknya sering ditulis di kolom lain
+        if ([4, 5, 6].includes(r.k) && !/kecuali/i.test(semuaKolom)) teks = namaMerek(`${r.produk} ${semuaKolom}`);
+        // baris harga tanpa nama merek: merek diambil dari nama file
+        if ([1, 7].includes(r.k) && !/\b(oppo|vivo|samsung|xiaomi|redmi|poco|apple|iphone|realme|infinix|tecno|honor|itel|huawei)\b/i.test(teks))
+          teks += ' ' + namaMerek(r.p.nama_file).replace(/_/g, ' ');
+        return match(teks) || (hasModel && [2, 3].includes(r.k) && /^semua/i.test(r.produk) && !/kecuali/i.test(semuaKolom) && match(semuaKolom));
+      };
+      const found = rows.filter(r => (terms.length || !cats.size || cats.has(r.k)) && cocok(r));
 
       // Promo umum / satu merek yang masih aktif ikut masuk tabel kategorinya
       const known = new Set(words([q, ...terms, ...found.map(r => r.produk)].join(' ')));
@@ -1681,7 +1707,7 @@ function ekstrakKeTabel_(sheet, id) {
         const b = brand(`${r.p.nama_file} ${r.produk} ${r.kolom.join(' ')}`);
         return !b.length || b.some(x => dicari.includes(x));
       };
-      const general = !terms.length ? [] : rows.filter(r => cocokMerek(r) && !r.expired && !found.includes(r) && [2, 3, 4, 5, 6].includes(r.k) &&
+      const general = !terms.length ? [] : rows.filter(r => cocokMerek(r) && !r.expired && !found.includes(r) && [2, 3].includes(r.k) &&
         words(r.produk).filter(w => !generic.includes(w)).every(w => !/\d/.test(w) && known.has(w))).map(r => ({ ...r, umum: true }));
       const pending = promos.filter(p => !p.diproses).length;
 
@@ -1720,7 +1746,7 @@ function ekstrakKeTabel_(sheet, id) {
         [...list].sort((a, b) => Number(!!a.umum) - Number(!!b.umum) || label(a).localeCompare(label(b)))
           .map(r => {
               const periode = [tgl(r.mulai), tgl(r.akhir)].filter(Boolean).join(' – ') || r.p._period.label;
-              return `<tr>${cols.map((_, c) => `<td>${escapeHtml(c ? String(r.kolom[c] ?? '-') : label(r))}</td>`).join('')}<td>${periode}${r.expired ? '<br><strong style="color:#b45309">⚠ BERAKHIR</strong>' : ''}${r.umum ? '<br><small>Promo umum</small>' : ''}</td><td><button type="button" onclick="lihatFile('${escapeHtml(String(r.p.id))}')" style="color:#be123c;font-weight:700;text-decoration:underline;text-align:left">${escapeHtml(r.p.nama_file)}</button>${r.hal ? ', Hal. ' + escapeHtml(r.hal) : ''}</td></tr>`;
+              return `<tr>${cols.map((_, c) => `<td>${escapeHtml(c ? String(r.kolom[c] ?? '-') : label(r))}</td>`).join('')}<td>${periode}${r.expired ? '<br><strong style="color:#b45309">⚠ BERAKHIR</strong>' : ''}${r.umum ? '<br><small>Promo umum</small>' : ''}${r.salahTahun ? '<br><small>Tahun di file beda, cek sumber</small>' : ''}</td><td><button type="button" onclick="lihatFile('${escapeHtml(String(r.p.id))}')" style="color:#be123c;font-weight:700;text-decoration:underline;text-align:left">${escapeHtml(r.p.nama_file)}</button>${r.hal ? ', Hal. ' + escapeHtml(r.hal) : ''}</td></tr>`;
           }).join('') + '</tbody></table></div>';
 
       // Bulan dulu, di bawahnya 7 tabel bulan itu; bulan terbaru paling atas
