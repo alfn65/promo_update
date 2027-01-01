@@ -215,6 +215,29 @@
       .prose td { font-size: 11px; padding: 6px 7px; }
       .prose details.kat > summary::after { font-size: 10px; padding: 2px 7px; right: 8px; }
     }
+    .prose .lihat { color: #be123c; font-weight: 700; text-decoration: underline; white-space: nowrap; }
+    .prose td summary { cursor: pointer; color: #475569; font-weight: 700; }
+    .prose td.promo { font-weight: 800; font-size: 1.1em; }
+    .prose td.normal { text-decoration: line-through; color: #94a3b8; }
+    .prose .ringkasan { background: #fff; border: 2px solid #a7f3d0; border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; font-size: 13px; }
+    .prose .ringkasan .blok > b { display: block; margin-top: 8px; color: #065f46; }
+    .prose .ringkasan .blok > div { padding: 6px 0; border-bottom: 1px solid #e2e8f0; }
+    .prose .ringkasan strong { font-size: 16px; }
+    .prose .chip-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; }
+    .prose .chip { flex: none; border: 1px solid #cbd5e1; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; background: #fff; color: #334155; }
+    .prose .chip.pilih { background: #047857; border-color: #047857; color: #fff; }
+    .prose .chip:disabled { opacity: .4; }
+    .capture-card .chip-bar { display: none; }
+    @media (max-width: 640px) {
+      .prose table.kartu, .prose table.kartu tbody, .prose table.kartu tr, .prose table.kartu td { display: block; width: 100%; min-width: 0; }
+      .prose table.kartu thead { display: none; }
+      .prose table.kartu tr { border: 1px solid #cbd5e1; border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; background: #fff; }
+      .prose table.kartu td { border: 0; padding: 2px 0; white-space: normal; background: transparent !important; }
+      .prose table.kartu td::before { content: attr(data-label) ': '; color: #64748b; font-weight: 600; text-decoration: none; display: inline-block; margin-right: 4px; }
+      .prose table.kartu td.judul { font-weight: 800; font-size: 13px; }
+      .prose table.kartu td.judul::before, .prose table.kartu td.kosong { display: none; }
+      .prose table.kartu td.promo { font-size: 16px; color: #047857; }
+    }
 </style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
@@ -1742,16 +1765,34 @@ function ekstrakKeTabel_(sheet, id) {
           const akhir = g.map(r => r.akhir).filter(Boolean).sort().pop();
           const files = [...new Map(g.map(r => [r.p.id, r])).values()];
           const detail = g.map(r => `<li>${escapeHtml(r.kolom.slice(1).filter(x => x && x !== '-').join(', '))}</li>`).join('');
-          return `<tr><td><strong>${escapeHtml(k)}</strong></td><td>${ringkas(unik(g.map(r => r.kolom[1])))}</td><td>${bulan.length ? bulan.join(', ') + ' bln' : ringkas(unik(g.map(r => r.kolom[2])))}</td><td>${akhir ? 's/d ' + tgl(akhir) : escapeHtml(g[0].p._period.label)}</td><td>${tombol(files[0])}${files.length > 1 ? `<details><summary>+${files.length - 1} file lain</summary>${files.slice(1).map(tombol).join('<br>')}</details>` : ''}<details><summary>Lihat S&K</summary><ul>${detail}</ul></details></td></tr>`;
+          return `<tr><td class="judul"><strong>${escapeHtml(k)}</strong></td><td data-label="Cashback">${ringkas(unik(g.map(r => r.kolom[1])))}</td><td data-label="Tenor">${bulan.length ? bulan.join(', ') + ' bln' : ringkas(unik(g.map(r => r.kolom[2])))}</td><td data-label="Periode">${akhir ? 's/d ' + tgl(akhir) : escapeHtml(g[0].p._period.label)}</td><td data-label="Sumber">${tombol(files[0])}${files.length > 1 ? `<details><summary>+${files.length - 1} file lain</summary>${files.slice(1).map(tombol).join('<br>')}</details>` : ''}<details><summary>Lihat S&K</summary><ul>${detail}</ul></details></td></tr>`;
         }).join('');
-        return `<div class="table-scroll"><table><thead><tr>${['Bank/Leasing', 'Cashback/Diskon', 'Tenor', 'Periode', 'Sumber'].map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${baris}</tbody></table></div>`;
+        return `<div class="table-scroll"><table class="kartu"><thead><tr>${['Bank/Leasing', 'Cashback/Diskon', 'Tenor', 'Periode', 'Sumber'].map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${baris}</tbody></table></div>`;
       };
-      const tabel = (cols, list) => `<div class="table-scroll"><table><thead><tr>${[...cols, 'Periode', 'Sumber'].map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>` +
-        [...list].sort((a, b) => Number(!!a.umum) - Number(!!b.umum) || label(a).localeCompare(label(b)))
-          .map(r => {
-              const periode = [tgl(r.mulai), tgl(r.akhir)].filter(Boolean).join(' – ') || r.p._period.label;
-              return `<tr>${cols.map((_, c) => `<td>${escapeHtml(c ? String(r.kolom[c] ?? '-') : label(r))}</td>`).join('')}<td>${periode}${r.expired ? '<br><strong style="color:#b45309">⚠ BERAKHIR</strong>' : ''}${r.umum ? '<br><small>Promo umum</small>' : ''}${r.salahTahun ? '<br><small>Tahun di file beda, cek sumber</small>' : ''}</td><td><button type="button" onclick="lihatFile('${escapeHtml(String(r.p.id))}')" style="color:#be123c;font-weight:700;text-decoration:underline;text-align:left;white-space:nowrap" title="${escapeHtml(r.p.nama_file)}">Lihat File</button>${r.hal ? ', Hal. ' + escapeHtml(r.hal) : ''}</td></tr>`;
-          }).join('') + '</tbody></table></div>';
+      const masa = r => [tgl(r.mulai), tgl(r.akhir)].filter(Boolean).join(' – ') || r.p._period.label;
+      const lihat = r => `<button type="button" onclick="lihatFile('${escapeHtml(String(r.p.id))}')" class="lihat" title="${escapeHtml(r.p.nama_file)}">Lihat File</button>${r.hal ? ' <small>Hal. ' + escapeHtml(r.hal) + '</small>' : ''}`;
+      // baris yang isinya sama persis digabung, semua sumbernya tetap ada
+      const gabung = list => {
+        const m = new Map();
+        list.forEach(r => {
+          const key = [label(r), ...r.kolom.slice(1), masa(r), !!r.umum].join('|').toLowerCase().replace(/\s+/g, ' ');
+          if (!m.has(key)) m.set(key, []);
+          m.get(key).push(r);
+        });
+        return [...m.values()];
+      };
+      const tabel = (cols, list) => `<div class="table-scroll"><table class="kartu"><thead><tr>${[...cols, 'Periode', 'Sumber'].map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>` +
+        gabung([...list].sort((a, b) => Number(!!a.umum) - Number(!!b.umum) || label(a).localeCompare(label(b)))).map(g => {
+          const r = g[0];
+          const sel = cols.map((nama, c) => {
+            const v = c ? String(r.kolom[c] ?? '-') : label(r);
+            const kelas = c === 0 ? 'judul' : !v || v === '-' ? 'kosong' : /Harga Promo|Harga PWP/.test(nama) ? 'promo' : /Harga Normal/.test(nama) ? 'normal' : '';
+            const isi = c === cols.length - 1 && v !== '-' ? `<details><summary>Detail</summary>${escapeHtml(v)}</details>` : escapeHtml(v);
+            return `<td class="${kelas}" data-label="${nama}">${isi}</td>`;
+          }).join('');
+          const sumber = [...new Map(g.map(x => [x.p.id + '|' + x.hal, x])).values()];
+          return `<tr>${sel}<td data-label="Periode">${masa(r)}${r.expired ? '<br><strong style="color:#b45309">⚠ BERAKHIR</strong>' : ''}${r.umum ? '<br><small>Promo umum</small>' : ''}${r.salahTahun ? '<br><small>Tahun di file beda, cek sumber</small>' : ''}</td><td data-label="Sumber">${lihat(sumber[0])}${sumber.length > 1 ? `<details><summary>+${sumber.length - 1} sumber</summary>${sumber.slice(1).map(lihat).join('<br>')}</details>` : ''}</td></tr>`;
+        }).join('') + '</tbody></table></div>';
 
       // Bulan dulu, di bawahnya 7 tabel bulan itu; bulan terbaru paling atas
       const render = (list, semua) => {
@@ -1760,14 +1801,32 @@ function ekstrakKeTabel_(sheet, id) {
         return months.map(m => `<div class="judul-bulan">${m ? 'Promo ' + monthLabel(m) : 'Belum ada promo aktif'}</div>` +
           TABLES.map(([title, cols], i) => {
             const inCat = list.filter(r => r.month === m && r.k === i + 1);
-            if (!inCat.length) return semua ? `<h2>${title}</h2><p>- Tidak ada promo</p>` : '';
-            return `<details class="kat" open><summary><h2>${title}</h2></summary>${i === 1 ? tabelBank(inCat) : tabel(cols, inCat)}</details>`;
+            if (!inCat.length) return semua ? `<div data-k="${i + 1}"><h2>${title}</h2><p>- Tidak ada promo</p></div>` : '';
+            return `<details class="kat" data-k="${i + 1}" open><summary><h2>${title}</h2></summary>${i === 1 ? tabelBank(inCat) : tabel(cols, inCat)}</details>`;
           }).join('')).join('');
       };
 
       const active = [...found.filter(r => !r.expired), ...general];
       const lama = found.filter(r => r.expired);
-      const html = '<div class="promo-aktif"><h2>Promo Berjalan / Aktif</h2>' + render(active, terms.length || !cats.size) +
+      // ringkasan: angka diambil apa adanya dari tabel, tiap baris punya tombol sumber
+      const milik = k => gabung(active.filter(r => r.k === k)).map(g => g[0]);
+      const rupiah = t => Math.max(0, ...[...String(t).split(/min/i)[0].matchAll(/(\d+(?:[.,]\d+)*)\s*(jt|juta|rb|ribu)?(?!\s*%)/gi)].map(m => {
+        const u = (m[2] || '').toLowerCase();
+        if (u) return parseFloat(m[1].replace(',', '.')) * (u[0] === 'j' ? 1e6 : 1e3);
+        const n = +m[1].replace(/[.,]/g, '');
+        return n >= 10000 ? n : 0;
+      }));
+      const baris = (judul, isi) => isi.length ? `<div class="blok"><b>${judul}</b>${isi.join('')}</div>` : '';
+      const harga = milik(1), bank = milik(2).filter(r => rupiah(r.kolom[1])).sort((a, b) => rupiah(b.kolom[1]) - rupiah(a.kolom[1]));
+      const isiRingkas = !terms.length ? '' :
+        baris('Harga', harga.slice(0, 6).map(r => `<div>${escapeHtml(label(r))}<br>${r.kolom[1] && r.kolom[1] !== '-' ? `<s>${escapeHtml(r.kolom[1])}</s> ` : ''}<strong>${escapeHtml(r.kolom[2] || '-')}</strong>${r.kolom[3] && r.kolom[3] !== '-' ? ' · potongan ' + escapeHtml(r.kolom[3]) : ''}<br><small>${masa(r)}</small> ${lihat(r)}</div>`)) +
+        (harga.length > 6 ? `<small>+${harga.length - 6} harga lain di tabel</small>` : '') +
+        baris('Cashback bank terbesar', bank.slice(0, 1).map(r => `<div><strong>${escapeHtml(r.kolom[0])}</strong>: ${escapeHtml(r.kolom[1])}<br><small>${masa(r)}</small> ${lihat(r)}</div>`)) +
+        baris('Bonus', milik(4).slice(0, 4).map(r => `<div>${escapeHtml(r.kolom[1] || '-')} <small>(${escapeHtml(label(r))})</small> ${lihat(r)}</div>`));
+      const chip = (k, nama, n) => `<button type="button" class="chip${k ? '' : ' pilih'}" ${n ? '' : 'disabled'} onclick="pilihKategori(${k}, this)">${nama} ${n}</button>`;
+      const chips = `<div class="chip-bar">${chip(0, 'Semua', active.length + lama.length)}${['Harga', 'Bank', 'Voucher', 'Bonus', 'Trade-In', 'Bundling', 'PWP'].map((nama, i) => chip(i + 1, nama, [...active, ...lama].filter(r => r.k === i + 1).length)).join('')}</div>`;
+
+      const html = (isiRingkas ? `<div class="ringkasan">${isiRingkas}</div>` : '') + chips + '<div class="promo-aktif"><h2>Promo Berjalan / Aktif</h2>' + render(active, terms.length || !cats.size) +
         (!active.length && cats.size && !terms.length ? '<p>- Tidak ada promo aktif</p>' : '') + '</div>' +
         (lama.length ? `<details class="promo-lama" style="margin-top:12px;border:1px solid #cbd5e1;border-radius:12px;padding:10px 14px"><summary style="cursor:pointer;font-weight:700">Compare promo berakhir (${lama.length})</summary>${render(lama, terms.length || !cats.size)}</details>` : '');
 
@@ -1791,6 +1850,11 @@ function ekstrakKeTabel_(sheet, id) {
         </div>`;
       addStockButton();
       return true;
+    }
+
+    function pilihKategori(k, tombolnya) {
+      document.querySelectorAll('#aiSummaryBody .chip').forEach(c => c.classList.toggle('pilih', c === tombolnya));
+      document.querySelectorAll('#aiSummaryBody [data-k]').forEach(el => { el.style.display = !k || +el.dataset.k === k ? '' : 'none'; });
     }
 
     let dataJawaban = '';
