@@ -1703,11 +1703,15 @@ function ekstrakKeTabel_(sheet, id) {
       const brand = text => [...new Set((String(text).toLowerCase().replace(/_/g, ' ').match(/\b(oppo|vivo|iqoo|samsung|galaxy|xiaomi|redmi|poco|apple|iphone|ipad|macbook|realme|infinix|tecno|honor|itel|huawei)(?![a-z])/g) || [])
         .map(b => ({ galaxy: 'samsung', redmi: 'xiaomi', poco: 'xiaomi', iphone: 'apple', ipad: 'apple', macbook: 'apple', iqoo: 'vivo' })[b] || b))];
       const dicari = brand([...terms, ...found.map(r => r.produk)].join(' '));
+      const pengecualian = /(kecuali|tidak berlaku|exclude[ds]?)[^.;|\n]*/gi;
+      const adaPotongan = t => /\d/.test(t || '') && /rp|rb|ribu|jt|juta|\d[.,]\d{3}|cashback|diskon|potongan/i.test(t);
       const cocokMerek = r => {
-        const b = brand(`${r.p.nama_file} ${r.produk} ${r.kolom.join(' ')}`);
+        const teks = `${r.p.nama_file} ${r.produk} ${r.kolom.join(' ')}`;
+        if (brand((teks.match(pengecualian) || []).join(' ')).some(x => dicari.includes(x))) return false;
+        const b = brand(teks.replace(pengecualian, ' '));
         return !b.length || b.some(x => dicari.includes(x));
       };
-      const general = !terms.length ? [] : rows.filter(r => cocokMerek(r) && !r.expired && !found.includes(r) && [2, 3].includes(r.k) &&
+      const general = !terms.length ? [] : rows.filter(r => cocokMerek(r) && !r.expired && !found.includes(r) && [2, 3].includes(r.k) && (r.k === 3 || words(r.produk).some(w => !generic.includes(w)) || adaPotongan(r.kolom[1])) &&
         words(r.produk).filter(w => !generic.includes(w)).every(w => !/\d/.test(w) && known.has(w))).map(r => ({ ...r, umum: true }));
       const pending = promos.filter(p => !p.diproses).length;
 
@@ -1809,6 +1813,7 @@ function ekstrakKeTabel_(sheet, id) {
       const fileId = (String(p?.file_url || '').match(/[-\w]{25,}/) || [])[0];
       if (!fileId) return openDetail(id);
       const m = document.createElement('div');
+      m.className = 'lapisan-file';
       m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.85);display:flex;flex-direction:column;padding:12px;gap:8px';
       m.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;color:#fff;font-weight:700"><span style="overflow-wrap:anywhere">${escapeHtml(p.nama_file)}</span><button type="button" style="background:#fff;color:#0f172a;border-radius:10px;padding:8px 16px">Tutup</button></div>
         <iframe src="https://drive.google.com/file/d/${fileId}/preview" style="flex:1;width:100%;border:0;border-radius:12px;background:#fff" allow="autoplay"></iframe>`;
@@ -3241,5 +3246,44 @@ function ekstrakKeTabel_(sheet, id) {
 
     fetchPromos().finally(hideLoader);
   </script>
+<script>
+  // Tombol Kembali HP: tutup jendela -> balik ke Cari Produk -> tutup hasil -> baru keluar aplikasi
+  (() => {
+    const hasil = document.getElementById('chatResult');
+    const awal = [...hasil.childNodes];
+    const klik = id => document.getElementById(id).click();
+    const buka = id => !document.getElementById(id).classList.contains('hidden');
+
+    // urut dari yang paling atas
+    function lapisan() {
+      const l = [];
+      const file = document.querySelector('.lapisan-file');
+      if (file) l.push(() => file.remove());
+      if (buka('deleteModal')) l.push(() => klik('deleteNoBtn'));
+      if (buka('pageViewerModal')) l.push(() => closePageViewer());
+      if (buka('detailModal')) l.push(() => closeDetail());
+      if (buka('shareModal')) l.push(() => closeShareModal());
+      if (buka('installGuideModal')) l.push(() => closeInstallGuide());
+      if (buka('settingsModal')) l.push(() => closeSettings());
+      if (!buka('view-chat')) l.push(() => switchTab('chat'));
+      if (!hasil.querySelector('#statsStrip')) l.push(() => hasil.replaceChildren(...awal));
+      return l;
+    }
+
+    // riwayat ditambah saat user menyentuh layar (Chrome mengabaikan yang dibuat otomatis)
+    const catat = () => setTimeout(() => {
+      const perlu = lapisan().length;
+      for (let n = history.state?.lapis || 0; n < perlu; n++) history.pushState({ lapis: n + 1 }, '');
+    }, 50);
+    document.addEventListener('click', catat, true);
+    document.addEventListener('keyup', catat, true);
+
+    window.addEventListener('popstate', () => {
+      const atas = lapisan()[0];
+      if (atas) atas();
+      else if (history.state?.lapis) history.back(); // sisa riwayat dari jendela yang ditutup manual
+    });
+  })();
+</script>
 </body>
 </html>
