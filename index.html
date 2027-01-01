@@ -199,6 +199,9 @@
     .prose .promo-lama th { color:#991b1b; background:#fee2e2; border-color:#fecaca; }
     .prose .promo-lama tbody tr:hover td { background:#fef2f2; }
     .prose details.promo-lama > summary { color:#991b1b; }
+    .prose .judul-bulan { margin: 24px 0 8px; padding: 10px 16px; border-radius: 12px; font-size: 16px; font-weight: 800; color: #fff; }
+    .prose .promo-aktif .judul-bulan { background: #047857; }
+    .prose .promo-lama .judul-bulan { background: #b91c1c; }
 </style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
@@ -1707,25 +1710,30 @@ function ekstrakKeTabel_(sheet, id) {
         }).join('');
         return `<div class="table-scroll"><table><thead><tr>${['Bank/Leasing', 'Cashback/Diskon', 'Tenor', 'Periode', 'Sumber'].map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${baris}</tbody></table></div>`;
       };
-      const render = (list, semua) => TABLES.map(([title, cols], i) => {
-        const inCat = list.filter(r => r.k === i + 1);
-        if (!inCat.length) return semua ? `<h2>${title}</h2><p>- Tidak ada promo aktif</p>` : '';
-        if (i === 1) return `<h2>${title}</h2>` + tabelBank(inCat);
-        const months = [...new Set(inCat.map(r => r.month))].sort().reverse();
-        return `<h2>${title}</h2>` + months.map(m => `<h3>Promo ${monthLabel(m)}</h3><div class="table-scroll"><table><thead><tr>${[...cols, 'Periode', 'Sumber'].map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>` +
-          inCat.filter(r => r.month === m)
-            .sort((a, b) => Number(!!a.umum) - Number(!!b.umum) || label(a).localeCompare(label(b)))
-            .map(r => {
+      const tabel = (cols, list) => `<div class="table-scroll"><table><thead><tr>${[...cols, 'Periode', 'Sumber'].map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>` +
+        [...list].sort((a, b) => Number(!!a.umum) - Number(!!b.umum) || label(a).localeCompare(label(b)))
+          .map(r => {
               const periode = [tgl(r.mulai), tgl(r.akhir)].filter(Boolean).join(' – ') || r.p._period.label;
               return `<tr>${cols.map((_, c) => `<td>${escapeHtml(c ? String(r.kolom[c] ?? '-') : label(r))}</td>`).join('')}<td>${periode}${r.expired ? '<br><strong style="color:#b45309">⚠ BERAKHIR</strong>' : ''}${r.umum ? '<br><small>Promo umum</small>' : ''}</td><td><button type="button" onclick="lihatFile('${escapeHtml(String(r.p.id))}')" style="color:#be123c;font-weight:700;text-decoration:underline;text-align:left">${escapeHtml(r.p.nama_file)}</button>${r.hal ? ', Hal. ' + escapeHtml(r.hal) : ''}</td></tr>`;
-            }).join('') + '</tbody></table></div>').join('');
-      }).join('');
+          }).join('') + '</tbody></table></div>';
+
+      // Bulan dulu, di bawahnya 7 tabel bulan itu; bulan terbaru paling atas
+      const render = (list, semua) => {
+        const months = [...new Set(list.map(r => r.month))].sort().reverse();
+        if (!months.length && semua) months.push('');
+        return months.map(m => `<div class="judul-bulan">${m ? 'Promo ' + monthLabel(m) : 'Belum ada promo aktif'}</div>` +
+          TABLES.map(([title, cols], i) => {
+            const inCat = list.filter(r => r.month === m && r.k === i + 1);
+            if (!inCat.length) return semua ? `<h2>${title}</h2><p>- Tidak ada promo</p>` : '';
+            return `<h2>${title}</h2>` + (i === 1 ? tabelBank(inCat) : tabel(cols, inCat));
+          }).join('')).join('');
+      };
 
       const active = [...found.filter(r => !r.expired), ...general];
       const lama = found.filter(r => r.expired);
       const html = '<div class="promo-aktif"><h2>Promo Berjalan / Aktif</h2>' + render(active, terms.length || !cats.size) +
         (!active.length && cats.size && !terms.length ? '<p>- Tidak ada promo aktif</p>' : '') + '</div>' +
-        (lama.length ? `<details class="promo-lama" style="margin-top:12px;border:1px solid #cbd5e1;border-radius:12px;padding:10px 14px"><summary style="cursor:pointer;font-weight:700">Compare promo berakhir (${lama.length})</summary>${render(lama)}</details>` : '');
+        (lama.length ? `<details class="promo-lama" style="margin-top:12px;border:1px solid #cbd5e1;border-radius:12px;padding:10px 14px"><summary style="cursor:pointer;font-weight:700">Compare promo berakhir (${lama.length})</summary>${render(lama, terms.length || !cats.size)}</details>` : '');
 
       // bahan untuk kolom Jawaban
       let bahan = active.length ? active : rows.filter(r => !r.expired && (!cats.size || cats.has(r.k)));
