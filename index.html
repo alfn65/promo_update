@@ -421,6 +421,8 @@
         </div>
       </div>
 
+      <select id="dbMonthSelect" aria-label="Pilih bulan promo" onchange="dbDisplayLimit = PAGE_SIZE_DB; renderDatabase()" class="w-full sm:w-64 bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-700"><option value="">Semua bulan</option></select>
+      <button type="button" id="processBtn" onclick="processToTables(promos.filter(p => !p.diproses))" class="hidden w-full sm:w-auto px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"></button>
       <div id="dbGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
       <div id="dbLoadMoreWrap" class="hidden text-center pt-1">
         <button type="button" onclick="loadMoreDb()" class="px-5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs font-bold transition">
@@ -696,12 +698,13 @@ function doGet(e) {
       tipe: data[i][2],
       file_url: data[i][3],
       hasil_ekstrak: data[i][4],
-      tanggal: data[i][5]
+      tanggal: data[i][5],
+      diproses: data[i][6] === 'OK'
     });
   }
 
   return ContentService
-    .createTextOutput(JSON.stringify({ status: 'ok', data: rows }))
+    .createTextOutput(JSON.stringify({ status: 'ok', data: rows, tabel: bacaTabel_() }))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -734,8 +737,15 @@ function doPost(e) {
           sheet.deleteRow(i + 1);
         }
       }
+      hapusTabel_(deletedIds);
       return ContentService
         .createTextOutput(JSON.stringify({ status: 'ok', drive_trashed: !!fileId, deleted_ids: deletedIds }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (action === 'extract') {
+      return ContentService
+        .createTextOutput(JSON.stringify(ekstrakKeTabel_(sheet, body.id)))
         .setMimeType(ContentService.MimeType.JSON);
     }
 
@@ -749,6 +759,9 @@ function doPost(e) {
       const prompt = 'Kamu adalah Assistant Promo erafone. Tanggal hari ini: ' + today + '. ' +
         'Susun SEMUA informasi promo yang relevan untuk "' + body.query + '" (baik aktif maupun yang perlu cek periode/berakhir) secara SANGAT RAPI, CLEAN, LENGKAP, dan TERPISAH-PISAH per kategori (JANGAN digabung menjadi satu paragraf/tabel campur). ' +
         'Jika status periode suatu file adalah Berakhir, TETAP tampilkan baris promonya namun beri label **[PERLU CEK PERIODE / BERAKHIR]** di kolom Periode/S&K agar tidak ada promo relevan yang terlewat.\\n\\n' +
+        'PEMISAHAN PER BULAN (WAJIB): bulan promo ditentukan dari tanggal MULAI periode promo, bukan tanggal upload. Pakai tanggal di baris promo itu sendiri; kalau tidak tertulis, pakai "Promo <Bulan Tahun>" di Status Periode file. ' +
+        'Di dalam SETIAP kategori, pisahkan per bulan dengan sub-heading "### Promo <Bulan Tahun>" lalu tabel tersendiri di bawahnya, bulan terbaru paling atas. Jangan campur dua bulan dalam satu tabel. ' +
+        'Promo yang tanggal akhirnya sudah lewat dari hari ini tetap ditampilkan di bulannya dengan label berakhir.\\n\\n' +
         'Untuk setiap kategori di bawah ini, WAJIB gunakan heading Markdown (##) dan tabel Markdown terpisah (jika datanya tidak ada di file, tulis singkat "- Tidak ada info di database"):\\n' +
         '## 1. Harga & Diskon Produk\\nTabel: Varian/SKU | Harga Normal (Dari) | Harga Promo (Jadi) | Potongan/Cashback | Periode/S&K\\n' +
         '## 2. Promo Bank & Cicilan\\nTabel: Bank/Leasing | Cashback/Diskon | Tenor/Cicilan | Kuota/S&K\\n' +
@@ -760,8 +773,8 @@ function doPost(e) {
         'Cantumkan referensi [Hal. X] atau nama file jika ada. Jangan singkat atau lewatkan varian/SKU. Hanya gunakan data di bawah ini.\\n\\n' +
         'Data Promo Relevan (' + sources.length + ' file):\\n' + context;
 
-      const askPrompt = 'PERTANYAAN TIM TOKO: \"' + body.query + '\".\\n' +
-        'Di bagian PALING ATAS, tanpa kalimat pembuka apa pun, buat heading \"## Jawaban\". Di bawahnya jawab seperti sedang ngobrol dengan teman satu tim: kalimat biasa yang santai, langsung ke jawabannya dulu, lalu penjelasan singkat (nama bank/produk, tenor, nominal, minimal transaksi, periode, dan hal yang perlu diperhatikan). Pakai paragraf pendek, JANGAN pakai tabel di bagian ini. ' +
+      const askPrompt = 'PERTANYAAN TIM TOKO: "' + body.query + '".\\n' +
+        'Di bagian PALING ATAS, tanpa kalimat pembuka apa pun, buat heading "## Jawaban". Di bawahnya jawab seperti sedang ngobrol dengan teman satu tim: kalimat biasa yang santai, langsung ke jawabannya dulu, lalu penjelasan singkat (nama bank/produk, tenor, nominal, minimal transaksi, periode, dan hal yang perlu diperhatikan). Pakai paragraf pendek, JANGAN pakai tabel di bagian ini. ' +
         'WAJIB akhiri tiap paragraf yang memuat fakta dengan (File: nama file disalin persis, Hal. X jika ada). ' +
         'Jawaban hanya dari promo yang masih aktif. Kalau tidak ada di data, katakan tidak ditemukan. Setelah itu baru lanjutkan sesuai instruksi berikut.\\n\\n' + prompt;
 
@@ -862,6 +875,96 @@ function callGemini(parts, opts) {
     }
   }
   throw new Error('AI gagal. ' + errors.join(' | '));
+}
+
+// ===================== TABEL PROMO (diisi sekali saat upload) =====================
+function tabelSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('Tabel_Promo');
+  if (!sh) {
+    sh = ss.insertSheet('Tabel_Promo', ss.getNumSheets());
+    sh.appendRow(['id_file', 'kategori', 'produk', 'mulai', 'akhir', 'kolom', 'hal']);
+  }
+  return sh;
+}
+
+function bacaTabel_() {
+  return tabelSheet_().getDataRange().getDisplayValues().slice(1).map(r => ({
+    id: r[0], k: Number(r[1]), produk: r[2], mulai: r[3], akhir: r[4],
+    kolom: JSON.parse(r[5] || '[]'), hal: r[6]
+  }));
+}
+
+function hapusTabel_(ids) {
+  const sh = tabelSheet_();
+  const data = sh.getDataRange().getValues();
+  const set = ids.map(String);
+  for (let i = data.length - 1; i >= 1; i--) {
+    if (set.indexOf(String(data[i][0])) >= 0) sh.deleteRow(i + 1);
+  }
+}
+
+function potongTeks_(teks, batas) {
+  const hasil = [];
+  let bagian = '';
+  teks.split('\\n').forEach(baris => {
+    if (bagian && (bagian + baris).length > batas) { hasil.push(bagian); bagian = ''; }
+    bagian += baris + '\\n';
+  });
+  if (bagian.trim()) hasil.push(bagian);
+  return hasil;
+}
+
+function ekstrakKeTabel_(sheet, id) {
+  const data = sheet.getDataRange().getValues();
+  const row = data.find(r => String(r[0]) === String(id));
+  if (!row) return { status: 'error', message: 'ID tidak ditemukan' };
+  if (row[6] === 'OK') return { status: 'ok', sudah: true };
+
+  const teks = String(row[4] || '');
+  const kepala = teks.slice(0, 1000);
+  const hasil = [];
+  potongTeks_(teks, 12000).forEach((bagian, i) => {
+    const prompt = 'Pindahkan SEMUA data promo dari file "' + row[1] + '" ke JSON. Tanggal upload: ' + String(new Date(row[5]).toISOString()).slice(0, 10) + '.\\n' +
+      'Balas HANYA array JSON. Satu objek = satu baris tabel: {"k":nomor kategori,"produk":"produk/brand yang berlaku, atau SEMUA","mulai":"YYYY-MM-DD","akhir":"YYYY-MM-DD","kolom":[...],"hal":"nomor halaman atau kosong"}.\\n' +
+      'Kategori dan isi "kolom" (urutan wajib):\\n' +
+      '1 Harga: [Varian/SKU, Harga Normal, Harga Promo, Potongan/Cashback, S&K]\\n' +
+      '2 Bank/Cicilan: [Bank/Leasing, Cashback/Diskon, Tenor/Cicilan, Kuota/S&K]\\n' +
+      '3 Voucher: [Kode/Nama, Nilai, Min. Transaksi, S&K]\\n' +
+      '4 Bonus/Gift: [Varian/Produk, Item, Nilai, S&K]\\n' +
+      '5 Trade-In: [Tipe/Kategori, Nilai, S&K]\\n' +
+      '6 Operator/Bundling: [Operator/Paket, Benefit, Harga Bundling, S&K]\\n' +
+      '7 PWP: [Item PWP, Harga Normal, Harga PWP/Diskon, S&K]\\n' +
+      'Jangan lewatkan varian. Jangan mengarang: data yang tidak ada diisi "-", tanggal yang tidak tertulis diisi "".\\n\\n' +
+      (i ? 'Awal file (hanya konteks, jangan diambil lagi):\\n' + kepala + '\\n\\n' : '') +
+      'DATA:\\n' + bagian;
+    const jawab = callGemini([{ text: prompt }], { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 32768 });
+    JSON.parse(jawab).forEach(x => {
+      if (x && x.k >= 1 && x.k <= 7 && Array.isArray(x.kolom)) {
+        hasil.push([row[0], x.k, x.produk || 'SEMUA', x.mulai || '', x.akhir || '', JSON.stringify(x.kolom), String(x.hal || '')]);
+      }
+    });
+  });
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const baru = sheet.getDataRange().getValues();
+    const i = baru.findIndex(r => String(r[0]) === String(id));
+    if (i < 0) return { status: 'error', message: 'File sudah dihapus' };
+    if (baru[i][6] === 'OK') return { status: 'ok', sudah: true };
+    hapusTabel_([id]);
+    if (hasil.length) {
+      const sh = tabelSheet_();
+      const area = sh.getRange(sh.getLastRow() + 1, 1, hasil.length, 7);
+      area.setNumberFormat('@');
+      area.setValues(hasil);
+    }
+    sheet.getRange(i + 1, 7).setValue('OK');
+    return { status: 'ok', baris: hasil.length };
+  } finally {
+    lock.releaseLock();
+  }
 }`;
 
     let promos = [];
@@ -1280,6 +1383,74 @@ function callGemini(parts, opts) {
         : { expired: false, label: `Aktif s/d ${dateStr}`, dateStr };
     }
 
+    // Bulan MULAI periode promo (bukan tanggal upload), untuk pengelompokan
+    function computeStartMonth(promo) {
+      const uploaded = new Date(promo.tanggal || Date.now());
+      const ref = Number.isNaN(uploaded.getTime()) ? new Date() : uploaded;
+      const nama = String(promo.nama_file || '').replace(
+        /(whatsapp\s+(image|video)|screenshot|screen shot|tangkapan layar)[\s_-]*\d{4}-\d{2}-\d{2}([\s_]*(at|pukul)?[\s_]*\d{1,2}[.\-:]\d{2}([.\-:]\d{2})?(\s*[AP]M)?)?/gi, ' ');
+      const teks = String(promo.hasil_ekstrak || '');
+      const bln = Object.keys(MONTHS_ID).sort((a, b) => b.length - a.length).join('|');
+      const dash = '(?:-|–|—|s\\/?d\\.?|s\\.d\\.?|to|sampai|hingga)';
+      const range = new RegExp(`(?<!\\d)(\\d{1,2})(?:[\\s_]*(${bln})(?![a-z])(?:[\\s_]*(20\\d{2}|\\d{2}(?!\\d)))?)?[\\s_]*${dash}[\\s_]*\\d{1,2}[\\s_]*(${bln})(?![a-z])(?:[\\s_]*(20\\d{2}|\\d{2}(?!\\d)))?`, 'gi');
+      const numRange = new RegExp(`(?<!\\d)\\d{1,2}[\\/.](\\d{1,2})[\\/.](20\\d{2})\\s*${dash}\\s*\\d{1,2}[\\/.]\\d{1,2}[\\/.]20\\d{2}`, 'gi');
+
+      // Ambil bulan mulai yang paling sering muncul; kalau seri, yang paling baru
+      const mostCommon = keys => {
+        const count = {};
+        keys.forEach(k => { count[k] = (count[k] || 0) + 1; });
+        return Object.keys(count).sort((a, b) => (count[b] - count[a]) || b.localeCompare(a))[0] || '';
+      };
+      const toKey = (y, m) => `${y}-${String(m + 1).padStart(2, '0')}`;
+
+      const starts = [];
+      for (const t of [nama, teks]) {
+        for (const m of t.matchAll(range)) {
+          const end = MONTHS_ID[m[4].toLowerCase()];
+          const start = m[2] ? MONTHS_ID[m[2].toLowerCase()] : end;
+          let year;
+          if (m[3]) year = normalizeYear(m[3], ref.getFullYear());
+          else {
+            const endYear = m[5] ? normalizeYear(m[5], ref.getFullYear()) : inferYear(end, ref);
+            year = start > end ? endYear - 1 : endYear;
+          }
+          starts.push(toKey(year, start));
+        }
+        for (const m of t.matchAll(numRange)) {
+          const month = Number(m[1]) - 1;
+          if (month >= 0 && month < 12) starts.push(toKey(Number(m[2]), month));
+        }
+      }
+      if (starts.length) return mostCommon(starts);
+
+      // Tanpa rentang tanggal: nama bulan di nama file / kalimat periode
+      for (const [t, needsKeyword] of [[nama, false], [teks, true]]) {
+        const months = extractMonthEnds(t, ref, needsKeyword).map(d => toKey(d.getFullYear(), d.getMonth()));
+        if (months.length) return mostCommon(months);
+      }
+      return toKey(ref.getFullYear(), ref.getMonth());
+    }
+
+    function monthLabel(key) {
+      const [y, m] = key.split('-').map(Number);
+      return new Date(y, m - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+    }
+
+    // Judul pemisah bulan, lengkap dengan jumlah aktif & berakhir
+    function monthHeading(key, list) {
+      const items = list.filter(p => p._month === key);
+      const ended = items.filter(p => p._period.expired).length;
+      return `<div class="col-span-full mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-rose-700 text-white px-4 py-2.5">
+        <span class="text-sm font-extrabold">📅 Promo ${monthLabel(key)}</span>
+        <span class="text-[11px] font-bold bg-white/20 rounded-md px-2 py-0.5">${items.length - ended} aktif</span>
+        <span class="text-[11px] font-bold bg-amber-200 text-amber-900 rounded-md px-2 py-0.5">${ended} berakhir</span>
+      </div>`;
+    }
+
+    // Bulan terbaru di atas; di dalam bulan, yang aktif dulu
+    const sortByMonth = list => [...list].sort((a, b) =>
+      b._month.localeCompare(a._month) || Number(a._period.expired) - Number(b._period.expired));
+
     function indexPromoList(rawList) {
       return (rawList || []).reverse().map(p => {
         const nama = String(p.nama_file || '');
@@ -1289,6 +1460,7 @@ function callGemini(parts, opts) {
         return {
           ...p,
           _period: period,
+          _month: computeStartMonth(p),
           _nameLow: nama.toLowerCase(),
           _hay: hay,
           _compactHay: hay.replace(/[\s\-_]+/g, '')
@@ -1382,6 +1554,116 @@ function callGemini(parts, opts) {
     function keywordsOf(q) {
       const skip = new Set('apa apakah apaan berapa mana kapan gimana bagaimana siapa bisa ada aja saja yang untuk buat di ke dan atau dengan pakai pake kalo kalau dong ya nih sih itu ini promo promonya sekarang hari lagi gak nggak ga dapat dapet tolong kasih tau list daftar semua'.split(' '));
       return q.toLowerCase().replace(/[?!,.]+(\s|$)/g, ' ').split(/\s+/).filter(t => t && !skip.has(t));
+    }
+
+    // =========================================================================
+    // TABEL PROMO TERSIMPAN
+    // =========================================================================
+    let tableRows = [], tableReady = false, processing = false;
+    const TABLES = [
+      ['1. Harga & Diskon Produk', ['Varian/SKU', 'Harga Normal (Dari)', 'Harga Promo (Jadi)', 'Potongan/Cashback', 'S&K']],
+      ['2. Promo Bank & Cicilan', ['Bank/Leasing', 'Cashback/Diskon', 'Tenor/Cicilan', 'Kuota/S&K']],
+      ['3. Promo Voucher', ['Kode/Nama Voucher', 'Nilai', 'Min. Transaksi', 'S&K']],
+      ['4. Bonus & Gift', ['Varian/Produk', 'Item Gift / Bonus', 'Nilai', 'S&K']],
+      ['5. Promo Trade-In', ['Tipe/Kategori', 'Cashback / Nilai', 'S&K']],
+      ['6. Promo Operator / Bundling', ['Operator / Paket', 'Benefit / Cashback', 'Harga Bundling', 'S&K']],
+      ['7. Promo PWP (Purchase With Purchase)', ['Item PWP', 'Harga Normal', 'Harga PWP / Diskon', 'S&K']]
+    ];
+
+    function updatePendingButton() {
+      const btn = document.getElementById('processBtn');
+      const n = promos.filter(p => !p.diproses).length;
+      btn.classList.toggle('hidden', !tableReady || (!n && !processing));
+      if (!processing) btn.textContent = `⚙ Masukkan ${n} file lama ke tabel`;
+    }
+
+    // Dikirim satu per satu supaya kuota AI tidak jebol
+    async function processToTables(list) {
+      if (processing || !tableReady || !list.length) return;
+      processing = true;
+      const btn = document.getElementById('processBtn');
+      btn.disabled = true;
+      let done = 0, failed = 0, streak = 0, lastError = '';
+      for (const p of list) {
+        btn.classList.remove('hidden');
+        btn.textContent = `Memasukkan ke tabel ${done + failed + 1}/${list.length}...`;
+        showToast(`Memasukkan ke tabel ${done + failed + 1}/${list.length}: ${p.nama_file}`);
+        try {
+          const res = await fetch(getGasUrl(), { method: 'POST', body: JSON.stringify({ action: 'extract', id: p.id }) });
+          const json = await parseJsonSafe(res);
+          if (json.status !== 'ok') throw new Error(json.message);
+          done++; streak = 0;
+        } catch (err) {
+          failed++; streak++; lastError = err.message;
+          if (streak >= 3) break;
+        }
+      }
+      processing = false;
+      btn.disabled = false;
+      await fetchPromos();
+      showToast(failed ? `${done} file masuk tabel, ${failed} gagal: ${lastError}` : `${done} file sudah masuk tabel`, !failed);
+    }
+
+    // true = hasil sudah ditampilkan; false = pakai cara lama (AI)
+    function renderTableResult(q) {
+      if (!tableReady) return false; // Apps Script lama belum punya tabel
+      // kata topik memilih tabel, sisanya dianggap nama produk/bank
+      const topics = [[/^(cicil|bank|kredit|tenor)/, 2], [/^voucher/, 3], [/^(gift|bonus|hadiah)/, 4], [/^(trade|tukar)/, 5], [/^(operator|bundling)/, 6], [/^pwp$/, 7]];
+      const cats = new Set();
+      const tokens = keywordsOf(q).filter(t => {
+        const topic = topics.find(([re]) => re.test(t));
+        if (topic) cats.add(topic[1]);
+        return !topic && !['harga', 'cek', 'in'].includes(t);
+      });
+      const byId = new Map(promos.map(p => [String(p.id), p]));
+      const today = new Date().toLocaleDateString('en-CA');
+      const compact = t => t.toLowerCase().replace(/[\s\-_]+/g, '');
+      const has = (hay, t) => /^\d+$/.test(t) ? new RegExp(`(?<!\\d)${t}(?!\\d)`).test(hay) : hay.includes(t);
+
+      const found = [];
+      for (const r of tableRows) {
+        const p = byId.get(String(r.id));
+        if (!p || !TABLES[r.k - 1] || (cats.size && !cats.has(r.k))) continue;
+        // nominal rupiah dibuang supaya angka seri (mis. "17") tidak cocok dengan harga
+        const hay = `${TABLES[r.k - 1][0]} ${r.produk} ${r.kolom.join(' ')}`.toLowerCase().replace(/\d{1,3}([.,]\d{3})+/g, ' ');
+        const general = [2, 3, 5, 6].includes(r.k) && /^semua/i.test(r.produk);
+        if (!general && !compact(hay).includes(compact(tokens.join(''))) && !tokens.every(t => has(hay, t))) continue;
+        const expired = r.akhir ? r.akhir < today : p._period.expired;
+        if (expired && !includeExpiredInAi) continue;
+        found.push({ ...r, p, expired, month: r.mulai ? r.mulai.slice(0, 7) : p._month });
+      }
+      const pending = promos.filter(p => !p.diproses).length;
+
+      const tgl = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+      const html = TABLES.map(([title, cols], i) => {
+        if (cats.size && !cats.has(i + 1)) return '';
+        const rows = found.filter(r => r.k === i + 1);
+        if (!rows.length) return `<h2>${title}</h2><p>- Tidak ada info di database</p>`;
+        const months = [...new Set(rows.map(r => r.month))].sort().reverse();
+        return `<h2>${title}</h2>` + months.map(m => `<h3>Promo ${monthLabel(m)}</h3><div class="table-scroll"><table><thead><tr>${[...cols, 'Periode', 'Sumber'].map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>` +
+          rows.filter(r => r.month === m)
+            .sort((a, b) => Number(a.expired) - Number(b.expired) || String(a.kolom[0]).localeCompare(String(b.kolom[0])))
+            .map(r => {
+              const periode = [tgl(r.mulai), tgl(r.akhir)].filter(Boolean).join(' – ') || r.p._period.label;
+              return `<tr>${cols.map((_, c) => `<td>${escapeHtml(String(r.kolom[c] ?? '-'))}</td>`).join('')}<td>${periode}${r.expired ? '<br><strong style="color:#b45309">⚠ BERAKHIR</strong>' : ''}</td><td>${escapeHtml(r.p.nama_file)}${r.hal ? ', Hal. ' + escapeHtml(r.hal) : ''}</td></tr>`;
+            }).join('') + '</tbody></table></div>').join('');
+      }).join('');
+
+      document.getElementById('chatResult').innerHTML = `
+        <div class="glass-card rounded-3xl p-5 sm:p-6 shadow-md animate-fade">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+            <div class="text-xs font-extrabold text-slate-800">Tabel Promo: <span class="text-rose-600">"${escapeHtml(q)}"</span>
+              <div class="text-[11px] font-medium text-slate-400">${found.length} baris dari data tersimpan</div></div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="copyAiSummary()" id="copySummaryBtn" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">📋 Copy Hasil</button>
+              <button type="button" onclick="captureAiSummary()" id="captureSummaryBtn" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold">📸 Capture</button>
+            </div>
+          </div>
+          ${pending ? `<div class="mb-3 p-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold">⚠ ${pending} file belum masuk tabel, hasil ini belum lengkap. Proses lewat tab Database.</div>` : ''}
+          <div class="prose max-w-none" id="aiSummaryBody">${html}</div>
+        </div>`;
+      addStockButton();
+      return true;
     }
 
     function findMatchingPromos(rawQuery) {
@@ -1524,11 +1806,11 @@ function callGemini(parts, opts) {
         return;
       }
 
-      lastLiveMatches = rawMatches.filter(p => {
+      lastLiveMatches = sortByMonth(rawMatches.filter(p => {
         if (liveStatusFilter === 'ACTIVE') return !p._period.expired;
         if (liveStatusFilter === 'EXPIRED') return p._period.expired;
         return false;
-      });
+      }));
 
       grid.classList.remove('hidden');
 
@@ -1540,11 +1822,12 @@ function callGemini(parts, opts) {
 
       const tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
       const visible = lastLiveMatches.slice(0, liveDisplayLimit);
-      grid.innerHTML = visible.map(p => {
+      grid.innerHTML = visible.map((p, i) => {
         const meta = typeMeta(p.tipe);
         const period = p._period;
         const snippet = getBestSnippet(p.hasil_ekstrak || '', q);
-        return `
+        const heading = !i || visible[i - 1]._month !== p._month ? monthHeading(p._month, lastLiveMatches) : '';
+        return heading + `
           <div class="glass-card rounded-2xl p-4 shadow-sm border-l-4 ${period.expired ? 'border-l-amber-500' : meta.border} hover:shadow-md transition flex flex-col justify-between gap-2.5">
             <div>
               <div class="flex flex-wrap items-center gap-1.5">
@@ -1587,6 +1870,9 @@ function callGemini(parts, opts) {
         const json = await parseJsonSafe(res);
         if (json.status === 'ok') {
           promos = indexPromoList(json.data || []);
+          tableRows = json.tabel || [];
+          tableReady = Array.isArray(json.tabel);
+          updatePendingButton();
           updateStats();
           dot.className = 'w-2 h-2 rounded-full bg-emerald-500 inline-block shrink-0';
           txt.textContent = `Terhubung • ${promos.length} promo siap dicari`;
@@ -1738,15 +2024,23 @@ function callGemini(parts, opts) {
       const grid = document.getElementById('dbGrid');
       const moreWrap = document.getElementById('dbLoadMoreWrap');
 
-      const filtered = promos.filter(p => {
+      // Isi pilihan bulan dari data yang ada
+      const monthSelect = document.getElementById('dbMonthSelect');
+      const months = [...new Set(promos.map(p => p._month))].sort().reverse();
+      const picked = months.includes(monthSelect.value) ? monthSelect.value : '';
+      monthSelect.innerHTML = '<option value="">Semua bulan</option>' + months.map(k => `<option value="${k}">${monthLabel(k)}</option>`).join('');
+      monthSelect.value = picked;
+
+      const filtered = sortByMonth(promos.filter(p => {
         const period = p._period;
+        if (picked && p._month !== picked) return false;
         const matchType =
           activeTypeFilter === 'ALL' ||
           (activeTypeFilter === 'ACTIVE' ? !period.expired :
            activeTypeFilter === 'EXPIRED' ? period.expired : p.tipe === activeTypeFilter);
-        const matchText = !q || p._hay.includes(q) || period.label.toLowerCase().includes(q);
+        const matchText = !q || p._hay.includes(q) || period.label.toLowerCase().includes(q) || monthLabel(p._month).toLowerCase().includes(q);
         return matchType && matchText;
-      });
+      }));
 
       if (!filtered.length) {
         grid.innerHTML = `<div class="col-span-full glass-card rounded-2xl p-8 text-center text-slate-400 text-sm border-dashed border-2 border-slate-200">Tidak ada file promo yang cocok.</div>`;
@@ -1755,10 +2049,11 @@ function callGemini(parts, opts) {
       }
 
       const visible = filtered.slice(0, dbDisplayLimit);
-      grid.innerHTML = visible.map(p => {
+      grid.innerHTML = visible.map((p, i) => {
         const meta = typeMeta(p.tipe);
         const period = p._period;
-        return `
+        const heading = !i || visible[i - 1]._month !== p._month ? monthHeading(p._month, filtered) : '';
+        return heading + `
           <div data-id="${escapeHtml(p.id)}" class="glass-card rounded-2xl p-4 shadow-sm border-l-4 ${period.expired ? 'border-l-amber-500 ring-1 ring-amber-200' : meta.border} hover:shadow-md transition flex flex-col justify-between gap-3">
             <div>
               <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2023,7 +2318,11 @@ function callGemini(parts, opts) {
         }
       }
 
-      if (anySuccess) await fetchPromos();
+      if (anySuccess) {
+        const lama = new Set(promos.map(p => String(p.id)));
+        await fetchPromos();
+        await processToTables(promos.filter(p => !lama.has(String(p.id))));
+      }
       document.getElementById('fileInput').value = '';
     }
 
@@ -2068,6 +2367,9 @@ function callGemini(parts, opts) {
         box.innerHTML = `<div class="bg-amber-50 text-amber-800 p-4 rounded-2xl text-sm border border-amber-200 font-medium">Database promo masih kosong atau belum terhubung ke Google Sheets.</div>`;
         return;
       }
+
+      // Kata kunci dibaca dari tabel tersimpan (tanpa AI), jadi hasilnya sama di semua HP
+      if (renderTableResult(q)) return;
 
       btn.disabled = true;
       btn.textContent = 'Meringkas...';
@@ -2116,12 +2418,12 @@ function callGemini(parts, opts) {
           nama_file: p.nama_file,
           tipe: p.tipe,
           expired: p._period.expired,
-          period_label: p._period.label,
+          period_label: `Promo ${monthLabel(p._month)} - ${p._period.label}`,
           hasil_ekstrak: extractRelevantContext(p.hasil_ekstrak || '', ask ? keywordsOf(q).join(' ') : q, dynamicPerFileLimit)
         }))
         .sort((a, b) => String(a.nama_file || '').localeCompare(String(b.nama_file || '')) || String(a.id || '').localeCompare(String(b.id || '')));
 
-      const cacheKey = 'ai_ask_cache_v6:' + todayIso + ':' + (includeExpiredInAi ? 'ALL' : 'ACT') + ':' + q.toLowerCase() + ':' + preparedSources.map(s => s.id + ':' + textFingerprint(s.hasil_ekstrak)).join('|');
+      const cacheKey = 'ai_ask_cache_v7:' + todayIso + ':' + (includeExpiredInAi ? 'ALL' : 'ACT') + ':' + q.toLowerCase() + ':' + preparedSources.map(s => s.id + ':' + textFingerprint(s.hasil_ekstrak)).join('|');
       let cachedAnswer = null;
       if (!skipCache) {
         try {
@@ -2215,7 +2517,7 @@ function callGemini(parts, opts) {
       // taruh setelah isi bagian "7. Promo PWP" yang pertama
       const items = [...body.children];
       const start = items.findIndex(el => /^H\d$/.test(el.tagName) && /^\W*7\..*PWP/i.test(el.textContent.trim()));
-      const next = start < 0 ? null : items.slice(start + 1).find(el => /^(H\d|HR|BLOCKQUOTE)$/.test(el.tagName));
+      const next = start < 0 ? null : items.slice(start + 1).find(el => /^(H1|H2|HR|BLOCKQUOTE)$/.test(el.tagName));
       body.insertBefore(box, next || null);
     }
 
