@@ -1722,7 +1722,7 @@ function ekstrakKeTabel_(sheet, id) {
         const merek = produk.split(/\s+/)[0];
         return `${kurang.length === 1 && kurang[0] === merek.toLowerCase() ? merek : produk} ${nama}`;
       };
-      const tombol = r => `<button type="button" onclick="lihatFile('${escapeHtml(String(r.p.id))}')" style="color:#be123c;font-weight:700;text-decoration:underline;text-align:left">${escapeHtml(r.p.nama_file)}</button>`;
+      const tombol = r => `<button type="button" onclick="lihatFile('${escapeHtml(String(r.p.id))}')" style="color:#be123c;font-weight:700;text-decoration:underline;text-align:left;white-space:nowrap" title="${escapeHtml(r.p.nama_file)}">Lihat File</button>`;
       const unik = a => [...new Set(a.map(x => String(x ?? '').trim()).filter(x => x && x !== '-'))];
       const ringkas = a => a.length ? a.slice(0, 2).map(escapeHtml).join('<br>') + (a.length > 2 ? `<br><small>+${a.length - 2} lainnya</small>` : '') : '-';
       const tabelBank = list => {
@@ -1746,7 +1746,7 @@ function ekstrakKeTabel_(sheet, id) {
         [...list].sort((a, b) => Number(!!a.umum) - Number(!!b.umum) || label(a).localeCompare(label(b)))
           .map(r => {
               const periode = [tgl(r.mulai), tgl(r.akhir)].filter(Boolean).join(' – ') || r.p._period.label;
-              return `<tr>${cols.map((_, c) => `<td>${escapeHtml(c ? String(r.kolom[c] ?? '-') : label(r))}</td>`).join('')}<td>${periode}${r.expired ? '<br><strong style="color:#b45309">⚠ BERAKHIR</strong>' : ''}${r.umum ? '<br><small>Promo umum</small>' : ''}${r.salahTahun ? '<br><small>Tahun di file beda, cek sumber</small>' : ''}</td><td><button type="button" onclick="lihatFile('${escapeHtml(String(r.p.id))}')" style="color:#be123c;font-weight:700;text-decoration:underline;text-align:left">${escapeHtml(r.p.nama_file)}</button>${r.hal ? ', Hal. ' + escapeHtml(r.hal) : ''}</td></tr>`;
+              return `<tr>${cols.map((_, c) => `<td>${escapeHtml(c ? String(r.kolom[c] ?? '-') : label(r))}</td>`).join('')}<td>${periode}${r.expired ? '<br><strong style="color:#b45309">⚠ BERAKHIR</strong>' : ''}${r.umum ? '<br><small>Promo umum</small>' : ''}${r.salahTahun ? '<br><small>Tahun di file beda, cek sumber</small>' : ''}</td><td><button type="button" onclick="lihatFile('${escapeHtml(String(r.p.id))}')" style="color:#be123c;font-weight:700;text-decoration:underline;text-align:left;white-space:nowrap" title="${escapeHtml(r.p.nama_file)}">Lihat File</button>${r.hal ? ', Hal. ' + escapeHtml(r.hal) : ''}</td></tr>`;
           }).join('') + '</tbody></table></div>';
 
       // Bulan dulu, di bawahnya 7 tabel bulan itu; bulan terbaru paling atas
