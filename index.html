@@ -1677,12 +1677,16 @@ function ekstrakKeTabel_(sheet, id) {
         else terms.push(t);
       });
       for (let i = terms.length - 1; i >= 0; i--) if (['hp', 'handphone', 'smartphone'].includes(terms[i]) && terms.length > 1) terms.splice(i, 1);
+      // "a series" / "seri a" = semua tipe berhuruf itu (A07, A17, A56, ...)
+      const huruf = (q.toLowerCase().match(/(?<![a-z0-9])([a-z])[\s-]*(?:series|seri)(?![a-z])|(?:series|seri)[\s-]+([a-z])(?![a-z])/) || []).slice(1).find(Boolean);
+      for (let i = terms.length - 1; i >= 0; i--) if (['series', 'seri'].includes(terms[i]) && terms.length > 1) terms.splice(i, 1);
       // "xiaomi note 17" juga menemukan "Redmi Note 17"; "xiaomi 17" tetap hanya Xiaomi 17
       const seri = terms.some(t => !merek.includes(t) && /[a-z]/.test(t)) || !terms.some(t => /\d/.test(t));
       const keluarga = { xiaomi: seri ? 'xiaomi|redmi|poco' : 'xiaomi', samsung: 'samsung|galaxy', apple: 'apple|iphone|ipad|macbook', iphone: 'iphone' };
       keluarga.tablet = keluarga.tab = '\\btab(?!le)|tablet|ipad|\\bpad\\b|matepad|mpad|mipad';
       keluarga.laptop = keluarga.notebook = 'laptop|notebook|macbook|matebook|vivobook|\\bmb[ap]\\b|galaxy ?book';
       keluarga.macbook = 'macbook|\\bmb[ap]?\\b';
+      if (huruf) keluarga[huruf] = huruf === 'z' ? '(?<![a-z])z[\\s-]?(fold|flip|\\d|series)' : `(?<![a-z])${huruf}[\\s-]?(\\d|series)`;
       const patterns = terms.map(t => new RegExp(keluarga[t] ? `(${keluarga[t]})` : (/^\d/.test(t) ? '(?<!\\d)' : '') +
         (t.match(/\d+|\D+/g) || []).map(escapeRegex).join('[\\s\\-_]*') + (/\d$/.test(t) ? '(?!\\d)' : ''), 'i'));
       const match = text => patterns.every(re => re.test(text));
@@ -1790,8 +1794,21 @@ function ekstrakKeTabel_(sheet, id) {
         });
         return [...m.values()];
       };
+      const satuVoucher = list => {
+        const m = new Map();
+        list.forEach(r => {
+          const angka = t => String(t || '').toLowerCase().replace(/rp|[\s.,]/g, '');
+          const key = [angka(r.kolom[1]), angka(r.kolom[2]), masa(r), !!r.umum].join('|');
+          if (!m.has(key)) m.set(key, []);
+          m.get(key).push(r);
+        });
+        return [...m.values()].map(g => {
+          const kode = [...new Map(g.map(r => String(r.kolom[0] || '').trim()).filter(x => x && x !== '-').map(x => [x.toUpperCase(), x])).values()];
+          return { ...g[0], kolom: [kode.join(', ') || '-', ...g[0].kolom.slice(1)] };
+        });
+      };
       const tabel = (cols, list) => `<div class="table-scroll"><table class="kartu"><thead><tr>${[...cols, 'Periode', 'Sumber'].map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>` +
-        gabung([...list].sort((a, b) => Number(!!a.umum) - Number(!!b.umum) || label(a).localeCompare(label(b)))).map(g => {
+        gabung((cols === TABLES[2][1] ? satuVoucher(list) : [...list]).sort((a, b) => Number(!!a.umum) - Number(!!b.umum) || label(a).localeCompare(label(b)))).map(g => {
           const r = g[0];
           const sel = cols.map((nama, c) => {
             const v = c ? String(r.kolom[c] ?? '-') : label(r);
@@ -1835,7 +1852,8 @@ function ekstrakKeTabel_(sheet, id) {
         const cb = String(r.kolom[1] || ''), semuaTeks = r.kolom.slice(1).join(' ; ');
         const rentang = /\d\s*(jt|juta|rb|ribu)?\s*(-|–|s\/d|sampai)\s*(rp\.?\s*)?\d|up ?to|hingga|s\.?d\.?\s/i;
         const minimal = t => (t.match(MIN) || []).map(x => rupiah(x.replace(/^\D*?(?=\d|rp)/i, '')));
-        const pasangan = cb.split(/[;\n|\/]|,\s+/).map(t => ({ t: t.trim(), min: minimal(t), n: rupiah(t.replace(MIN, '')) })).filter(x => x.min.length === 1 && x.n);
+        const pecah = t => t.split(/[;\n|\/]|,\s+/).map(t => ({ t: t.trim(), min: minimal(t), n: rupiah(t.replace(MIN, '')) })).filter(x => x.min.length === 1 && x.n);
+        const dariCb = pecah(cb), pasangan = dariCb.length > 1 ? dariCb : pecah(String(r.kolom[3] || '')).filter(x => /cashback|diskon|potongan/i.test(x.t));
         if (pasangan.length > 1) {
           const ok = pasangan.filter(x => h >= x.min[0]).sort((a, b) => b.min[0] - a.min[0])[0];
           return ok ? { n: ok.n, teks: ok.t } : { n: 0 };
@@ -1851,15 +1869,20 @@ function ekstrakKeTabel_(sheet, id) {
         let ada = bank.filter(r => adaPotongan(r.kolom[1])).map(r => ({ r, t: tier(r, h) })).filter(x => !x.t || x.t.n);
         if (ada.some(x => !x.r.umum)) ada = ada.filter(x => !x.r.umum); // promo bank khusus tipe ini diutamakan
         const pasti = ada.filter(x => x.t).sort((a, b) => b.t.n - a.t.n), belum = ada.filter(x => !x.t);
-        const top = pasti.filter(x => x.t.n === pasti[0].t.n);
-        return (top.length ? `<br>Cashback: <b>${escapeHtml(top[0].t.teks)}</b> — ${namaBank(top.map(x => x.r))} ${lihat(top[0].r)}` : '') +
-          (belum.length ? `<br><small>Tier belum pasti, cek file: ${namaBank(belum.map(x => x.r))}</small> ${lihat(belum[0].r)}` : '');
+        const perBank = new Map(); // nominal terbesar yang memenuhi syarat untuk tiap bank
+        pasti.forEach(x => { const n = String(x.r.kolom[0]).toUpperCase().trim(); if (!perBank.has(n)) perBank.set(n, x); });
+        const isi = [...perBank].map(([n, x]) => `<li>${escapeHtml(n)}: <b>Rp ${x.t.n.toLocaleString('id-ID')}</b> ${lihat(x.r)}</li>`).join('') +
+          [...new Map(belum.map(x => [String(x.r.kolom[0]).toUpperCase().trim(), x])).entries()].filter(([n]) => !perBank.has(n))
+            .map(([n, x]) => `<li>${escapeHtml(n)}: ${escapeHtml(x.r.kolom[1])} <small>(tier belum pasti)</small> ${lihat(x.r)}</li>`).join('');
+        return isi ? `<br>Cashback bank:<ul>${isi}</ul>` : '';
       };
       const kartuHarga = r => `<div>${escapeHtml(label(r))}<br>${r.kolom[1] && r.kolom[1] !== '-' ? `<s>${escapeHtml(r.kolom[1])}</s> ` : ''}<strong>${escapeHtml(r.kolom[2] || '-')}</strong>${r.kolom[3] && r.kolom[3] !== '-' ? ' · potongan ' + escapeHtml(r.kolom[3]) : ''}<br><small>${masa(r)}</small> ${lihat(r)}${cashback(rupiah(r.kolom[2]))}</div>`;
       const isiRingkas = !terms.length ? '' :
         [['Device', harga.filter(isDevice)], ['Accessories & lainnya', harga.filter(r => !isDevice(r))]].map(([judul, list]) =>
           baris(judul, list.slice(0, 5).map(kartuHarga)) + (list.length > 5 ? `<small>+${list.length - 5} lagi di tabel</small>` : '')).join('') +
-        baris('Harga bundling operator', milik(6).filter(r => rupiah(r.kolom[2])).slice(0, 5).map(r => `<div>${escapeHtml(r.kolom[0])}: <strong>${escapeHtml(r.kolom[2])}</strong><br><small>${escapeHtml(r.produk)} · ${masa(r)}</small> ${lihat(r)}</div>`)) +
+        baris('Voucher', satuVoucher(milik(3)).filter(r => { const h = Math.max(0, ...harga.filter(isDevice).map(x => rupiah(x.kolom[2]))), min = rupiah('x ' + String(r.kolom[2] || '')); return !h || !min || h >= min; }).slice(0, 8)
+          .map(r => `<div><strong>${escapeHtml(r.kolom[1] || '-')}</strong> — ${escapeHtml(r.kolom[0])}<br><small>Min. transaksi: ${escapeHtml(r.kolom[2] || '-')} · ${masa(r)}</small> ${lihat(r)}</div>`)) +
+        baris('Promo bundling operator', milik(6).slice(0, 8).map(r => `<div>${escapeHtml(r.kolom[0])}: ${escapeHtml(r.kolom[1] || '-')}${r.kolom[2] && r.kolom[2] !== '-' ? ` · <strong>${escapeHtml(r.kolom[2])}</strong>` : ''}<br><small>${escapeHtml(r.produk)} · ${masa(r)}</small> ${lihat(r)}</div>`)) +
         baris('Semua bank yang ada promo (cek minimal transaksi)', namaBank(bank) ? [`<div>${namaBank(bank)}</div>`] : []) +
         baris('Bonus', milik(4).slice(0, 4).map(r => `<div>${escapeHtml(r.kolom[1] || '-')} <small>(${escapeHtml(label(r))})</small> ${lihat(r)}</div>`));
       const chip = (k, nama, n) => `<button type="button" class="chip${k ? '' : ' pilih'}" ${n ? '' : 'disabled'} onclick="pilihKategori(${k}, this)">${nama} ${n}</button>`;
