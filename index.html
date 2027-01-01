@@ -1251,7 +1251,8 @@ function ekstrakKeTabel_(sheet, id) {
       jan: 0, januari: 0, feb: 1, februari: 1, mar: 2, maret: 2, apr: 3, april: 3,
       mei: 4, may: 4, jun: 5, juni: 5, jul: 6, juli: 6, agu: 7, agustus: 7, aug: 7,
       sep: 8, sept: 8, september: 8, okt: 9, oktober: 9, oct: 9, nov: 10, november: 10,
-      des: 11, desember: 11, dec: 11
+      des: 11, desember: 11, dec: 11, december: 11,
+      january: 0, february: 1, march: 2, june: 5, july: 6, august: 7, october: 9
     };
 
     function parseDateValue(year, monthIdx, day) {
@@ -1274,7 +1275,7 @@ function ekstrakKeTabel_(sheet, id) {
 
     // "Periode Desember" tanpa tanggal: berlaku sampai akhir bulan itu
     function extractMonthEnds(text, refDate, needsKeyword) {
-      const names = 'januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember|december';
+      const names = 'januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember|december|january|february|march|may|june|july|august|october';
       const prefix = needsKeyword ? '(?:periode|promo|berlaku|bulan)[^\\n\\d]{0,20}?' : '';
       const re = new RegExp(`${prefix}(?<![a-z])(${names})(?![a-z])(?:[\\s_]*(20\\d{2}))?`, 'gi');
       return [...String(text || '').matchAll(re)].map(m => {
@@ -1285,7 +1286,7 @@ function ekstrakKeTabel_(sheet, id) {
     }
 
     function extractDatesAndRanges(text, refDate) {
-      const monthNames = Object.keys(MONTHS_ID).join('|');
+      const monthNames = Object.keys(MONTHS_ID).sort((a, b) => b.length - a.length).join('|');
       const sep = '[\\s_]*';
       const dash = '(?:-|–|—|s\\/?d|to|sampai)';
       const datePart = `(\\d{1,2})${sep}(${monthNames})(?:${sep}(20\\d{2}|\\d{2})(?!\\d))?`;
@@ -2059,6 +2060,7 @@ function ekstrakKeTabel_(sheet, id) {
         errorBox.classList.add('hidden');
 
         const removed = new Set();
+        let sudahHilang = false;
         let driveConfirmed = true;
         try {
           for (const p of group) {
@@ -2068,6 +2070,8 @@ function ekstrakKeTabel_(sheet, id) {
               body: JSON.stringify({ action: 'delete', id: p.id, nama_file: p.nama_file })
             });
             const json = await parseJsonSafe(res);
+            // sudah tidak ada di Sheet (dihapus dari HP lain / percobaan sebelumnya): cukup sinkron ulang
+            if (json.message === 'ID tidak ditemukan') { sudahHilang = true; removed.add(String(p.id)); continue; }
             if (json.status !== 'ok') throw new Error(json.message || 'Gagal menghapus data');
             if (p.file_url && !json.drive_trashed) driveConfirmed = false;
             (json.deleted_ids || [p.id]).forEach(x => removed.add(String(x)));
@@ -2076,7 +2080,8 @@ function ekstrakKeTabel_(sheet, id) {
           closeDetail();
           await animateRemoval(removed);
           removeLocal(removed);
-          if (driveConfirmed) showToast('File berhasil dihapus');
+          if (sudahHilang) { await fetchPromos(); showToast('Data itu sudah tidak ada di database, daftar sudah disinkronkan'); }
+          else if (driveConfirmed) showToast('File berhasil dihapus');
           else showToast('Data terhapus, tapi penghapusan di Drive belum bisa dipastikan. Update Apps Script lalu cek folder Drive.', false);
         } catch (err) {
           if (removed.size) removeLocal(removed);
