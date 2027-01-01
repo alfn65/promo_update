@@ -1610,21 +1610,29 @@ function ekstrakKeTabel_(sheet, id) {
       // kata topik memilih tabel, sisanya dianggap nama produk/bank
       const topics = [[/^(cicil|bank|kredit|tenor)/, 2], [/^voucher/, 3], [/^(gift|bonus|hadiah)/, 4], [/^(trade|tukar)/, 5], [/^(operator|bundling)/, 6], [/^pwp$/, 7]];
       const cats = new Set();
-      const tokens = keywordsOf(q).filter(t => {
+      const tenor = (q.match(/(\d{1,2})\s*(x\b|bulan|bln)/i) || [])[1];
+      const bersih = q.replace(/\d+\s*%/g, ' ').replace(/\d{1,2}\s*(x\b|bulan|bln)/gi, ' ')
+        .replace(/\b(bulan|bln|bunga|tenor|minimal|min|transaksi|dp)\b/gi, ' ');
+      const tokens = keywordsOf(bersih).filter(t => {
         const topic = topics.find(([re]) => re.test(t));
         if (topic) cats.add(topic[1]);
         return !topic && !['harga', 'cek', 'in'].includes(t);
       });
       const byId = new Map(promos.map(p => [String(p.id), p]));
       const today = new Date().toLocaleDateString('en-CA');
-      // "reno 17", "reno17", "Reno-17" dianggap sama
+      // "reno 17", "reno17", "Reno-17" dianggap sama; nama merek tidak ditempel ke angka
+      const merek = ['oppo', 'vivo', 'samsung', 'xiaomi', 'redmi', 'poco', 'apple', 'iphone', 'realme', 'infinix', 'tecno', 'honor', 'itel', 'huawei'];
+      const alias = { mi: 'xiaomi', ip: 'iphone', ss: 'samsung' };
       const terms = [];
-      tokens.forEach(t => {
+      tokens.map(t => alias[t] || t).forEach(t => {
         const last = terms[terms.length - 1];
-        if (/^\d{1,3}[a-z]?$/.test(t) && last && /^[a-z]+$/.test(last)) terms[terms.length - 1] = last + t;
+        if (/^\d{1,3}[a-z]?$/.test(t) && last && /^[a-z]+$/.test(last) && !merek.includes(last)) terms[terms.length - 1] = last + t;
         else terms.push(t);
       });
-      const patterns = terms.map(t => new RegExp((/^\d/.test(t) ? '(?<!\\d)' : '') +
+      // "xiaomi note 17" juga menemukan "Redmi Note 17"; "xiaomi 17" tetap hanya Xiaomi 17
+      const seri = terms.some(t => !merek.includes(t) && /[a-z]/.test(t)) || !terms.some(t => /\d/.test(t));
+      const keluarga = { xiaomi: seri ? 'xiaomi|redmi|poco' : 'xiaomi', samsung: 'samsung|galaxy', apple: 'apple|iphone|ipad|macbook', iphone: 'iphone' };
+      const patterns = terms.map(t => new RegExp(keluarga[t] ? `(${keluarga[t]})` : (/^\d/.test(t) ? '(?<!\\d)' : '') +
         (t.match(/\d+|\D+/g) || []).map(escapeRegex).join('[\\s\\-_]*') + (/\d$/.test(t) ? '(?!\\d)' : ''), 'i'));
       const match = text => patterns.every(re => re.test(text));
       const hasModel = terms.some(t => /\d/.test(t));
@@ -1633,7 +1641,8 @@ function ekstrakKeTabel_(sheet, id) {
       const rows = [];
       for (const r of tableRows) {
         const p = byId.get(String(r.id));
-        if (!p || !TABLES[r.k - 1] || (cats.size && !cats.has(r.k))) continue;
+        if (!p || !TABLES[r.k - 1]) continue;
+        if (tenor && r.k === 2 && !new RegExp(`(?<!\\d)${tenor}(?!\\d)`).test(r.kolom.join(' '))) continue;
         // tanggal kosong / "-" / ngaco diabaikan, lalu pakai nama file atau tanggal upload
         const valid = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)) ? d : '';
         const mulai = valid(r.mulai), akhir = valid(r.akhir);
@@ -1642,17 +1651,15 @@ function ekstrakKeTabel_(sheet, id) {
       }
 
       // Cocok = nama produk / kolom pertama menyebut yang dicari (bukan sekadar ada di S&K)
-      const found = rows.filter(r => match(`${r.produk} ${r.kolom[0]}`) ||
-        (hasModel && /^semua/i.test(r.produk) && !/kecuali/i.test(r.kolom.join(' ')) && match(r.kolom.join(' '))));
+      const found = rows.filter(r => (terms.length || !cats.size || cats.has(r.k)) && (match(`${r.produk} ${r.kolom[0]}`) ||
+        (hasModel && /^semua/i.test(r.produk) && !/kecuali/i.test(r.kolom.join(' ')) && match(r.kolom.join(' ')))));
 
-      // Promo umum / satu brand yang mungkin ikut berlaku, ditaruh terpisah
-      const known = new Set(words([q, ...found.map(r => r.produk)].join(' ')));
+      // Promo umum / satu merek yang masih aktif ikut masuk tabel kategorinya
+      const known = new Set(words([q, ...terms, ...found.map(r => r.produk)].join(' ')));
+      if (['xiaomi', 'redmi', 'poco'].some(w => known.has(w))) ['xiaomi', 'redmi', 'poco'].forEach(w => known.add(w));
       const generic = ['semua', 'all', 'series', 'seri', 'produk', 'tipe', 'type', 'smartphone', 'handphone', 'hp'];
-      const general = !terms.length ? [] : rows.filter(r => {
-        if (found.includes(r) || ![2, 3, 5, 6].includes(r.k)) return false;
-        const rest = words(r.produk).filter(w => !generic.includes(w));
-        return rest.every(w => !/\d/.test(w) && known.has(w));
-      });
+      const general = !terms.length ? [] : rows.filter(r => !r.expired && !found.includes(r) && [2, 3, 4, 5, 6].includes(r.k) &&
+        words(r.produk).filter(w => !generic.includes(w)).every(w => !/\d/.test(w) && known.has(w))).map(r => ({ ...r, umum: true }));
       const pending = promos.filter(p => !p.diproses).length;
 
       const tgl = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
@@ -1666,29 +1673,29 @@ function ekstrakKeTabel_(sheet, id) {
         const merek = produk.split(/\s+/)[0];
         return `${kurang.length === 1 && kurang[0] === merek.toLowerCase() ? merek : produk} ${nama}`;
       };
-      const render = list => TABLES.map(([title, cols], i) => {
+      const render = (list, semua) => TABLES.map(([title, cols], i) => {
         const inCat = list.filter(r => r.k === i + 1);
-        if (!inCat.length) return '';
+        if (!inCat.length) return semua ? `<h2>${title}</h2><p>- Tidak ada promo aktif</p>` : '';
         const months = [...new Set(inCat.map(r => r.month))].sort().reverse();
         return `<h2>${title}</h2>` + months.map(m => `<h3>Promo ${monthLabel(m)}</h3><div class="table-scroll"><table><thead><tr>${[...cols, 'Periode', 'Sumber'].map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>` +
           inCat.filter(r => r.month === m)
-            .sort((a, b) => label(a).localeCompare(label(b)))
+            .sort((a, b) => Number(!!a.umum) - Number(!!b.umum) || label(a).localeCompare(label(b)))
             .map(r => {
               const periode = [tgl(r.mulai), tgl(r.akhir)].filter(Boolean).join(' – ') || r.p._period.label;
-              return `<tr>${cols.map((_, c) => `<td>${escapeHtml(c ? String(r.kolom[c] ?? '-') : label(r))}</td>`).join('')}<td>${periode}${r.expired ? '<br><strong style="color:#b45309">⚠ BERAKHIR</strong>' : ''}</td><td>${r.p.file_url
-                ? `<a href="${escapeHtml(r.p.file_url)}" target="_blank" rel="noopener" style="color:#be123c;font-weight:700;text-decoration:underline">${escapeHtml(r.p.nama_file)}</a>`
-                : `<button type="button" onclick="openDetail('${escapeHtml(String(r.p.id))}')" style="color:#be123c;font-weight:700;text-decoration:underline;text-align:left">${escapeHtml(r.p.nama_file)}</button>`}${r.hal ? ', Hal. ' + escapeHtml(r.hal) : ''}</td></tr>`;
+              return `<tr>${cols.map((_, c) => `<td>${escapeHtml(c ? String(r.kolom[c] ?? '-') : label(r))}</td>`).join('')}<td>${periode}${r.expired ? '<br><strong style="color:#b45309">⚠ BERAKHIR</strong>' : ''}${r.umum ? '<br><small>Promo umum</small>' : ''}</td><td><button type="button" onclick="lihatFile('${escapeHtml(String(r.p.id))}')" style="color:#be123c;font-weight:700;text-decoration:underline;text-align:left">${escapeHtml(r.p.nama_file)}</button>${r.hal ? ', Hal. ' + escapeHtml(r.hal) : ''}</td></tr>`;
             }).join('') + '</tbody></table></div>').join('');
       }).join('');
 
-      const fold = (label, list) => list.length
-        ? `<details style="margin-top:12px;border:1px solid #cbd5e1;border-radius:12px;padding:10px 14px"><summary style="cursor:pointer;font-weight:700">${label} (${list.length})</summary>${render(list)}</details>`
-        : '';
-      const active = found.filter(r => !r.expired);
-      const html = (render(active) || '<p><strong>Belum ada promo aktif yang khusus untuk pencarian ini.</strong></p>') +
-        fold('Promo umum yang mungkin ikut berlaku', general.filter(r => !r.expired)) +
-        fold('Promo berakhir, buat compare', found.filter(r => r.expired)) +
-        fold('Promo umum yang sudah berakhir', general.filter(r => r.expired));
+      const active = [...found.filter(r => !r.expired), ...general];
+      const lama = found.filter(r => r.expired);
+      const html = '<h2>Promo Berjalan / Aktif</h2>' + render(active, terms.length || !cats.size) +
+        (!active.length && cats.size && !terms.length ? '<p>- Tidak ada promo aktif</p>' : '') +
+        (lama.length ? `<details style="margin-top:12px;border:1px solid #cbd5e1;border-radius:12px;padding:10px 14px"><summary style="cursor:pointer;font-weight:700">Compare promo berakhir (${lama.length})</summary>${render(lama)}</details>` : '');
+
+      // bahan untuk kolom Jawaban
+      let bahan = active.length ? active : rows.filter(r => !r.expired && (!cats.size || cats.has(r.k)));
+      if (cats.size) bahan = bahan.filter(r => cats.has(r.k));
+      dataJawaban = bahan.map(r => `${TABLES[r.k - 1][0].slice(3)} | ${r.produk} | ${r.kolom.join(' | ')} | s/d ${r.akhir || r.p._period.dateStr} | File: ${r.p.nama_file}`).join('\n').slice(0, 60000);
 
       document.getElementById('chatResult').innerHTML = `
         <div class="glass-card rounded-3xl p-5 sm:p-6 shadow-md animate-fade">
@@ -1701,10 +1708,37 @@ function ekstrakKeTabel_(sheet, id) {
             </div>
           </div>
           ${pending ? `<div class="mb-3 p-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold">⚠ ${pending} file belum masuk tabel, hasil ini belum lengkap. Proses lewat tab Database.</div>` : ''}
-          <div class="prose max-w-none" id="aiSummaryBody">${html}</div>
+          <div class="prose max-w-none" id="aiSummaryBody"><div id="jawabanBox"></div>${html}</div>
         </div>`;
       addStockButton();
       return true;
+    }
+
+    let dataJawaban = '';
+    async function jawabPertanyaan(q) {
+      const box = document.getElementById('jawabanBox');
+      const isi = t => { box.innerHTML = `<div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:14px;padding:12px 16px;margin-bottom:16px;color:#1e293b"><strong>Jawaban</strong><div style="white-space:pre-wrap">${escapeHtml(t)}</div></div>`; };
+      if (!dataJawaban) return isi('Tidak ditemukan promo aktif yang cocok.');
+      isi('Lagi dicek...');
+      try {
+        const res = await fetch(getGasUrl(), { method: 'POST', body: JSON.stringify({ action: 'ask', mode: 'jawab', query: q, data: dataJawaban }) });
+        const json = await parseJsonSafe(res);
+        if (json.status !== 'ok') throw new Error(json.message);
+        isi(json.versi === 3 ? json.answer.replace(/\*\*/g, '') : 'Update dulu code.gs (New version) supaya kolom jawaban aktif.');
+      } catch (err) { isi('Gagal menjawab: ' + err.message); }
+    }
+
+    // File sumber dibuka di dalam halaman
+    function lihatFile(id) {
+      const p = promos.find(x => String(x.id) === id);
+      const fileId = (String(p?.file_url || '').match(/[-\w]{25,}/) || [])[0];
+      if (!fileId) return openDetail(id);
+      const m = document.createElement('div');
+      m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.85);display:flex;flex-direction:column;padding:12px;gap:8px';
+      m.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;color:#fff;font-weight:700"><span style="overflow-wrap:anywhere">${escapeHtml(p.nama_file)}</span><button type="button" style="background:#fff;color:#0f172a;border-radius:10px;padding:8px 16px">Tutup</button></div>
+        <iframe src="https://drive.google.com/file/d/${fileId}/preview" style="flex:1;width:100%;border:0;border-radius:12px;background:#fff" allow="autoplay"></iframe>`;
+      m.querySelector('button').onclick = () => m.remove();
+      document.body.appendChild(m);
     }
 
     function findMatchingPromos(rawQuery) {
@@ -2410,7 +2444,7 @@ function ekstrakKeTabel_(sheet, id) {
       }
 
       // Kata kunci dibaca dari tabel tersimpan (tanpa AI), jadi hasilnya sama di semua HP
-      if (renderTableResult(q)) return;
+      if (renderTableResult(q)) { if (isQuestion(q)) jawabPertanyaan(q); return; }
 
       btn.disabled = true;
       btn.textContent = 'Meringkas...';
