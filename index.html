@@ -1781,6 +1781,10 @@ function ekstrakKeTabel_(sheet, id) {
         // baris harga tanpa nama merek: merek diambil dari nama file
         if ([1, 7].includes(r.k) && !/\b(oppo|vivo|samsung|xiaomi|redmi|poco|apple|iphone|realme|infinix|tecno|honor|itel|huawei)\b/i.test(teks))
           teks += ' ' + namaMerek(r.p.nama_file).replace(/_/g, ' ');
+        if (r.k === 3 && hasModel) {
+          const merekBaris = [...new Set(namaMerek(r.produk).match(/\b(oppo|vivo|samsung|xiaomi|redmi|apple|realme|infinix|tecno|honor|itel|huawei)\b/gi) || [])].join(' ');
+          return namaMerek(`${r.produk}, ${r.kolom[0]}`).split(/[,;|\n]/).some(nm => match(`${merekBaris} ${nm}`.replace(/\bA\s+(?=\d)/g, 'A')));
+        }
         return match(teks) || (hasModel && [2, 3].includes(r.k) && /^semua/i.test(r.produk) && !/kecuali/i.test(semuaKolom) && match(semuaKolom));
       };
       const found = rows.filter(r => (terms.length || !cats.size || cats.has(r.k)) && cocok(r));
@@ -1805,7 +1809,7 @@ function ekstrakKeTabel_(sheet, id) {
         const b = brand(teks.replace(pengecualian, ' '));
         return !b.length || b.some(x => dicari.includes(x));
       };
-      const general = !terms.length ? [] : rows.filter(r => cocokMerek(r) && !r.expired && !found.includes(r) && [2, 3].includes(r.k) && (words(r.produk).some(w => !generic.includes(w)) || (r.k === 2 && cariDevice && adaPotongan(r.kolom[1]))) &&
+      const general = !terms.length ? [] : rows.filter(r => cocokMerek(r) && !r.expired && !found.includes(r) && [2, 3].includes(r.k) && !(r.k === 3 && hasModel) && (words(r.produk).some(w => !generic.includes(w)) || (r.k === 2 && cariDevice && adaPotongan(r.kolom[1]))) &&
         words(r.produk).filter(w => !generic.includes(w)).every(w => !/\d/.test(w) && known.has(w))).map(r => ({ ...r, umum: true }));
       const pending = promos.filter(p => !p.diproses).length;
 
@@ -1968,7 +1972,7 @@ function ekstrakKeTabel_(sheet, id) {
         [['📱 Device', satuHarga(harga.filter(isDevice))], ['🎧 Accessories & lainnya', satuHarga(harga.filter(r => !isDevice(r)))]].map(([judul, list]) =>
           baris(judul, list.slice(0, 5).map(kartuHarga)) + (list.length > 5 ? `<small>+${list.length - 5} lagi di tabel</small>` : '')).join('') +
         baris('Voucher', satuVoucher(milik(3)).filter(r => rupiah(r.kolom[1])).filter(r => { const h = Math.max(0, ...harga.filter(isDevice).map(x => rupiah(x.kolom[2]))), min = rupiah('x ' + String(r.kolom[2] || '')); return !h || !min || h >= min; }).slice(0, 8)
-          .map(r => `<div><strong>${escapeHtml(r.kolom[1] || '-')}</strong> — ${escapeHtml(r.kolom[0])}<br><small>Min. transaksi: ${escapeHtml(r.kolom[2] || '-')} · ${masa(r)}</small> ${lihat(r)}</div>`)) +
+          .map(r => `<div><strong>${escapeHtml(r.kolom[1] || '-')}</strong> — ${escapeHtml(r.kolom[0])}<br><small>Untuk: ${escapeHtml(r.produk)}</small><br><small>Min. transaksi: ${escapeHtml(r.kolom[2] || '-')} · ${masa(r)}</small> ${lihat(r)}</div>`)) +
         baris('Promo bundling operator', milik(6).filter(r => rupiah(r.kolom[2])).slice(0, 8).map(r => `<div>${escapeHtml(r.kolom[0])}: ${escapeHtml(r.kolom[1] || '-')}${r.kolom[2] && r.kolom[2] !== '-' ? ` · <strong>${escapeHtml(r.kolom[2])}</strong>` : ''}<br><small>${escapeHtml(r.produk)} · ${masa(r)}</small> ${lihat(r)}</div>`)) +
         baris('Semua bank yang ada promo (cek minimal transaksi)', namaBank(bank) ? [`<div>${namaBank(bank)}</div>`] : []) +
         baris('Bonus', milik(4).slice(0, 4).map(r => `<div>${escapeHtml(r.kolom[1] || '-')} <small>(${escapeHtml(label(r))})</small> ${lihat(r)}</div>`));
