@@ -271,6 +271,10 @@
     @keyframes muncul { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
     .capture-card .ringkasan { animation: none; }
     @media (prefers-reduced-motion: reduce) { header, .hero-mesh, .prose .ringkasan, .prose .chip.pilih .ikon { animation: none; } }
+    .prose .ringkasan .blok > div.kartu-harga { border: 1px solid #d1fae5; border-radius: 12px; background: #fff; padding: 10px 12px; margin-top: 8px; }
+    .prose .ringkasan .kartu-harga > strong { font-size: 20px; color: #047857; margin-right: 6px; }
+    .prose .ringkasan .cashback { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #eff6ff; color: #1e3a8a; }
+    .prose .ringkasan .cashback strong { font-size: 14px; }
 </style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
@@ -1783,7 +1787,7 @@ function ekstrakKeTabel_(sheet, id) {
 
       const ACC = /case|casing|sleeve|cover|charger|adapt[eo]r|cable|kabel|earphone|head(set|phone)|buds|airpods|tws|speaker|watch|\bband\b|strap|pencil|keyboard|mouse|tempered|protect|power ?bank|tecprotec|care\+|\btag\b|stylus|glass|\bhub\b/i;
       const DEVICE = /iphone|ipad|galaxy|\btab(?!le)|tablet|\bm?pad\b|matepad|laptop|notebook|macbook|\bmb[ap]?\b|book|\d+\s*(gb)?\s*[\/+]\s*\d+\s*(gb|g|tb)?\b/i;
-      const isDevice = r => { const t = namaMerek(`${r.produk} ${r.kolom[0]}`); return !ACC.test(t) && DEVICE.test(t); };
+      const isDevice = r => { const t = namaMerek(`${r.produk} ${r.kolom[0]}`).split(/\s\+\s/)[0]; return !ACC.test(t) && DEVICE.test(t); };
       const cariDevice = !ACC.test(terms.join(' ')) && (found.some(r => r.k === 1 && isDevice(r)) || terms.some(t => merek.includes(t) || ['tab', 'tablet', 'laptop', 'macbook'].includes(t)));
 
       // Promo umum / satu merek yang masih aktif ikut masuk tabel kategorinya
@@ -1939,15 +1943,29 @@ function ekstrakKeTabel_(sheet, id) {
         const perNominal = new Map(); // bank dengan nominal sama digabung
         [...perBank.values()].sort((a, b) => b.t.n - a.t.n)
           .forEach(x => { if (!perNominal.has(x.t.n)) perNominal.set(x.t.n, []); perNominal.get(x.t.n).push(x.r); });
-        const isi = [...perNominal].map(([n, list]) => `<div>Cashback up to <strong>Rp ${n.toLocaleString('id-ID')}</strong><br>Bank (${namaBank(list)}) ${lihat(list[0])}</div>`).join('');
+        const baru = [...perNominal].map(([n, list]) => `<div><strong>Rp ${n.toLocaleString('id-ID')}</strong> — ${namaBank(list)}</div>`).join('');
+        const isi = baru ? `<div class="cashback">💳 Cashback bank up to ${baru}${lihat([...perNominal.values()][0][0])}</div>` : '';
         // bank yang tiernya tidak terbaca sama sekali
         const terbaca = new Set(semua.filter(x => x.t).map(x => nama(x.r)));
         const belum = semua.filter(x => !x.t && !terbaca.has(nama(x.r))).map(x => x.r);
         return isi + (belum.length ? `<div><small>Cek nominal di file: ${namaBank(belum)}</small> ${lihat(belum[0])}</div>` : '');
       };
-      const kartuHarga = r => `<div>${escapeHtml(label(r))}<br>${r.kolom[1] && r.kolom[1] !== '-' ? `<s>${escapeHtml(r.kolom[1])}</s> ` : ''}<strong>${escapeHtml(r.kolom[2] || '-')}</strong>${r.kolom[3] && r.kolom[3] !== '-' ? ' · potongan ' + escapeHtml(r.kolom[3]) : ''}<br><small>${masa(r)}</small> ${lihat(r)}${cashback(rupiah(r.kolom[2]))}</div>`;
+      const dasar = r => label(r).split(/\s\+\s/)[0].replace(/\s*\bpackage\b/i, '').trim();
+      const satuHarga = list => {
+        const m = new Map();
+        list.forEach(r => {
+          const key = [dasar(r), rupiah(r.kolom[1]), rupiah(r.kolom[2]), masa(r)].join('|').toLowerCase();
+          if (!m.has(key)) m.set(key, []);
+          m.get(key).push(r);
+        });
+        return [...m.values()];
+      };
+      const kartuHarga = g => {
+        const r = g[0], paket = [...new Set(g.map(x => label(x).split(/\s\+\s/).slice(1).join(' + ')).filter(Boolean))];
+        return `<div class="kartu-harga"><b>${escapeHtml(dasar(r))}</b><br><strong>${escapeHtml(r.kolom[2])}</strong> ${r.kolom[1] && r.kolom[1] !== '-' ? `<s>${escapeHtml(r.kolom[1])}</s>` : ''}<br>${paket.length ? `🎁 Paket: + ${escapeHtml(paket.join(', + '))}<br>` : ''}<small>${masa(r)}</small> ${lihat(r)}${cashback(rupiah(r.kolom[2]))}</div>`;
+      };
       const isiRingkas = !terms.length ? '' :
-        [['Device', harga.filter(isDevice)], ['Accessories & lainnya', harga.filter(r => !isDevice(r))]].map(([judul, list]) =>
+        [['📱 Device', satuHarga(harga.filter(isDevice))], ['🎧 Accessories & lainnya', satuHarga(harga.filter(r => !isDevice(r)))]].map(([judul, list]) =>
           baris(judul, list.slice(0, 5).map(kartuHarga)) + (list.length > 5 ? `<small>+${list.length - 5} lagi di tabel</small>` : '')).join('') +
         baris('Voucher', satuVoucher(milik(3)).filter(r => rupiah(r.kolom[1])).filter(r => { const h = Math.max(0, ...harga.filter(isDevice).map(x => rupiah(x.kolom[2]))), min = rupiah('x ' + String(r.kolom[2] || '')); return !h || !min || h >= min; }).slice(0, 8)
           .map(r => `<div><strong>${escapeHtml(r.kolom[1] || '-')}</strong> — ${escapeHtml(r.kolom[0])}<br><small>Min. transaksi: ${escapeHtml(r.kolom[2] || '-')} · ${masa(r)}</small> ${lihat(r)}</div>`)) +
