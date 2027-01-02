@@ -2013,6 +2013,25 @@ function ekstrakKeTabel_(sheet, id) {
         baris('Trade-In', milik(5).slice(0, 6).map(r => `<div>${escapeHtml(r.kolom[0])}: <strong>${escapeHtml(r.kolom[1] || '-')}</strong> ${lihat(r)}</div>`)) +
         baris('Tebus murah (PWP)', milik(7).filter(r => rupiah(r.kolom[2])).slice(0, 6).map(r => `<div>${escapeHtml(r.kolom[0])}: <strong>${escapeHtml(r.kolom[2])}</strong> ${lihat(r)}</div>`)) +
         (meragukan.length ? `<div class="blok"><b>⚠ Voucher belum bisa dipastikan</b><div>Daftar produk di data tidak jelas, cek dulu sebelum ditawarkan. ${lihat(meragukan[0])}</div></div>` : '');
+      // tipe yang masuk daftar file "Bebas Internet"
+      const daftarBebas = promos.filter(p => /bebas[\s_]*internet/i.test(p.nama_file)).flatMap(p => {
+        const x = infoFile(p);
+        if (!x.bebas) x.bebas = String(p.hasil_ekstrak || '').split('\n').map(b => {
+          const m = b.match(/^\s*\d{8,},\s*"?([^,"]+)/);
+          return m && { tipe: m[1].trim(), program: (b.match(/[^,"]*bebas internet[^,"]*/i) || ['Bebas Internet'])[0].trim(), p };
+        }).filter(Boolean);
+        return x.bebas;
+      });
+      const blokBebas = list => {
+        if (!list.length) return '';
+        // warna digabung: "A57 12/256 Black" dan "... Blue" cukup sekali
+        const tipe = [...new Set(list.map(d => (d.tipe.match(/^.*?\d+\s*(?:\/\s*\d+\s*(?:gb|tb|g)?|gb|tb)/i) || [d.tipe])[0]))];
+        const program = [...new Set(list.map(d => d.program))];
+        const lama = list.every(d => d.p._period?.expired);
+        return `<div class="blok"><b>📶 Bonus Bebas Internet</b><div>${program.map(escapeHtml).join(', ')}<br><small>Berlaku untuk: ${tipe.slice(0, 8).map(escapeHtml).join(', ')}</small>${lama ? '<br><b style="color:#b91c1c">⚠ Periode belum pasti, konfirmasi ke staf sebelum dijanjikan</b>' : ''} <button type="button" class="lihat" onclick="lihatFile('${escapeHtml(String(list[0].p.id))}')">Lihat File</button></div></div>`;
+      };
+      const bebasRingkas = hasModel ? blokBebas(daftarBebas.filter(d => match(d.tipe))) : '';
+
       // ===== Mode Customer: hanya angka yang benar-benar tertulis di file =====
       const nilai = t => (String(t).match(/\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?\s*(?:jt|juta|rb|ribu|k)\b|\d{4,}/gi) || []).map(x => {
         const u = (x.match(/[a-z]+$/i) || [''])[0].toLowerCase();
@@ -2049,6 +2068,7 @@ function ekstrakKeTabel_(sheet, id) {
           cashback(h, bank.filter(b => terbukti(b, [1]))) +
           blok('🎟️ Voucher', vou.map(v => `Rp ${rupiah(v.kolom[1]).toLocaleString('id-ID')} — ${escapeHtml(v.kolom[0])}<br><small>${label2(v)}</small>`).join('<br>')) +
           blok('🎁 Bonus', bonus.map(escapeHtml).join('<br>')) +
+          blokBebas(daftarBebas.filter(d => untukVarian({ produk: d.tipe, kolom: [] }, nama))) +
           blok('💳 Cicilan', [...cicil].map(([n, t]) => `${escapeHtml(n)}: ${[...t].sort((a, b) => a - b).join(', ')} bln`).join('<br>')) +
           '<p><small>Syarat & ketentuan berlaku. Kuota terbatas. Promo tidak otomatis bisa digabung, konfirmasi ke staf.</small></p>' };
       });
@@ -2057,7 +2077,7 @@ function ekstrakKeTabel_(sheet, id) {
       const chip = (k, nama, n) => `<button type="button" class="chip w${k}${k ? '' : ' pilih'}" ${n ? '' : 'disabled'} onclick="pilihKategori(${k}, this)"><span class="ikon">${['✨', '🏷️', '💳', '🎟️', '🎁', '🔄', '📶', '🛍️'][k]}</span> ${nama} <em>${n}</em></button>`;
       const chips = `<div class="chip-bar">${chip(0, 'Semua', active.length + lama.length)}${['Harga', 'Bank', 'Voucher', 'Bonus', 'Trade-In', 'Bundling', 'PWP'].map((nama, i) => chip(i + 1, nama, [...active, ...lama].filter(r => r.k === i + 1).length)).join('')}</div>`;
 
-      const html = tombolCustomer + (isiRingkas ? `<div class="ringkasan">${isiRingkas}</div>` : '') + chips + '<div class="promo-aktif"><h2>Promo Berjalan / Aktif</h2>' + render(active, !(op && !terms.length) && (terms.length || !cats.size)) +
+      const html = tombolCustomer + (isiRingkas || bebasRingkas ? `<div class="ringkasan">${isiRingkas}${bebasRingkas}</div>` : '') + chips + '<div class="promo-aktif"><h2>Promo Berjalan / Aktif</h2>' + render(active, !(op && !terms.length) && (terms.length || !cats.size)) +
         (!active.length && cats.size && !terms.length ? '<p>- Tidak ada promo aktif</p>' : '') + '</div>' +
         (lama.length ? `<details class="promo-lama" style="margin-top:12px;border:1px solid #cbd5e1;border-radius:12px;padding:10px 14px"><summary style="cursor:pointer;font-weight:700">Compare promo berakhir (${lama.length})</summary>${render(lama, terms.length || !cats.size)}</details>` : '');
 
@@ -2531,6 +2551,20 @@ function ekstrakKeTabel_(sheet, id) {
       renderDatabase();
     }
 
+    const grupBuka = new Set();
+    let bulanAwal = '';
+    function bukaGrup(key) {
+      grupBuka.has(key) ? grupBuka.delete(key) : grupBuka.add(key);
+      renderDatabase();
+    }
+    function merekFile(p) {
+      const t = String(p.nama_file).toLowerCase().replace(/_/g, ' ');
+      const daftar = [['TecProtec', /tec ?protec/], ['Operator', /telkomsel|indosat|\bim3\b|\bxl\b|smartfren|bebas internet/], ['Samsung', /samsung|galaxy/], ['Apple', /apple|iphone|ipad|macbook/],
+        ['OPPO', /\boppo/], ['vivo', /\bvivo|iqoo/], ['Xiaomi', /xiaomi|redmi|poco/], ['realme', /realme/], ['Infinix', /infinix/], ['TECNO', /tecno/], ['HONOR', /honor/], ['Huawei', /huawei|\bhwe\b/],
+        ['Motorola', /motorola|\bmoto\b/], ['itel', /\bitel\b/], ['Bank & Cicilan', /\bbank|\bbca\b|\bbni\b|\bbri\b|mandiri|cicilan|home ?credit|kredivo/]];
+      return (daftar.find(d => d[1].test(t)) || ['Lainnya'])[0];
+    }
+
     function renderDatabase() {
       const q = (document.getElementById('dbFilterInput').value || '').toLowerCase().trim();
       const grid = document.getElementById('dbGrid');
@@ -2560,12 +2594,10 @@ function ekstrakKeTabel_(sheet, id) {
         return;
       }
 
-      const visible = filtered.slice(0, dbDisplayLimit);
-      grid.innerHTML = visible.map((p, i) => {
+      const kartu = p => {
         const meta = typeMeta(p.tipe);
         const period = p._period;
-        const heading = !i || visible[i - 1]._month !== p._month ? monthHeading(p._month, filtered) : '';
-        return heading + `
+        return `
           <div data-id="${escapeHtml(p.id)}" class="glass-card rounded-2xl p-4 shadow-sm border-l-4 ${period.expired ? 'border-l-amber-500 ring-1 ring-amber-200' : meta.border} hover:shadow-md transition flex flex-col justify-between gap-3">
             <div>
               <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2588,9 +2620,32 @@ function ekstrakKeTabel_(sheet, id) {
             </div>
           </div>
         `;
+      };
+
+      // Bulan > merek; dua-duanya bisa diklik untuk buka / tutup
+      if (!bulanAwal) {
+        const ini = new Date().toISOString().slice(0, 7);
+        bulanAwal = months.includes(ini) ? ini : months[0];
+        grupBuka.add(bulanAwal);
+      }
+      const semuaBuka = !!q; // saat mencari, hasilnya langsung kelihatan
+      const kepala = (key, buka, isi, kelas) => `<button type="button" onclick="bukaGrup('${key}')" aria-expanded="${buka}" class="col-span-full flex items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-left text-sm font-extrabold ${kelas}"><span>${buka ? '▾' : '▸'} ${isi}</span></button>`;
+      grid.innerHTML = [...new Set(filtered.map(p => p._month))].map(m => {
+        const diBulan = filtered.filter(p => p._month === m);
+        const aktif = diBulan.filter(p => !p._period.expired).length;
+        const buka = semuaBuka || !!picked || grupBuka.has(m);
+        const judul = kepala(m, buka, `📅 Promo ${monthLabel(m)} <small class="font-semibold">· ${aktif} aktif · ${diBulan.length - aktif} berakhir</small>`, 'mt-2 bg-rose-700 text-white');
+        if (!buka) return judul;
+        const merek = new Map();
+        diBulan.forEach(p => { const b = merekFile(p); if (!merek.has(b)) merek.set(b, []); merek.get(b).push(p); });
+        return judul + [...merek.keys()].sort((a, b) => (a === 'Lainnya') - (b === 'Lainnya') || a.localeCompare(b)).map(b => {
+          const key = `${m}|${b}`, terbuka = semuaBuka || grupBuka.has(key);
+          return kepala(key, terbuka, `${b} <small class="font-semibold text-slate-500">(${merek.get(b).length})</small>`, 'bg-white border border-rose-200 text-slate-800') +
+            (terbuka ? merek.get(b).map(kartu).join('') : '');
+        }).join('');
       }).join('');
 
-      moreWrap.classList.toggle('hidden', filtered.length <= dbDisplayLimit);
+      moreWrap.classList.add('hidden');
     }
 
     function openDetail(id) {
