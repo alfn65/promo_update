@@ -1781,13 +1781,21 @@ function ekstrakKeTabel_(sheet, id) {
         // baris harga tanpa nama merek: merek diambil dari nama file
         if ([1, 7].includes(r.k) && !/\b(oppo|vivo|samsung|xiaomi|redmi|poco|apple|iphone|realme|infinix|tecno|honor|itel|huawei)\b/i.test(teks))
           teks += ' ' + namaMerek(r.p.nama_file).replace(/_/g, ' ');
-        if (r.k === 3 && hasModel) {
+        if ([3, 4, 5, 6].includes(r.k) && hasModel) {
+          if (r.k !== 3 && /kecuali/i.test(r.kolom.join(' '))) return match(namaMerek(`${r.produk} ${r.kolom[0]}`));
           const merekBaris = [...new Set(namaMerek(r.produk).match(/\b(oppo|vivo|samsung|xiaomi|redmi|apple|realme|infinix|tecno|honor|itel|huawei)\b/gi) || [])].join(' ');
-          return namaMerek(`${r.produk}, ${r.kolom[0]}`).split(/[,;|\n]/).some(nm => match(`${merekBaris} ${nm}`.replace(/\bA\s+(?=\d)/g, 'A')));
+          return namaMerek(r.k === 3 ? `${r.produk}, ${r.kolom[0]}` : `${r.produk}, ${r.kolom.join(', ')}`).split(/[,;|\n]/).some(nm => match(`${merekBaris} ${nm}`.replace(/\bA\s+(?=\d)/g, 'A')));
         }
         return match(teks) || (hasModel && [2, 3].includes(r.k) && /^semua/i.test(r.produk) && !/kecuali/i.test(semuaKolom) && match(semuaKolom));
       };
-      const found = rows.filter(r => (terms.length || !cats.size || cats.has(r.k)) && cocok(r));
+      const daftar = new Map();
+      rows.filter(r => r.k === 3 && /,/.test(r.produk)).forEach(r => {
+        const key = r.p.id + '|' + r.produk;
+        daftar.set(key, (daftar.get(key) || new Set()).add(String(r.kolom[1]).replace(/rp|[\s.,]/gi, '')));
+      });
+      const kabur = r => r.k === 3 && hasModel && (daftar.get(r.p.id + '|' + r.produk)?.size || 0) > 1;
+      const meragukan = rows.filter(r => !r.expired && kabur(r) && cocok(r));
+      const found = rows.filter(r => !kabur(r)).filter(r => (terms.length || !cats.size || cats.has(r.k)) && cocok(r));
 
       const ACC = /case|casing|sleeve|cover|charger|adapt[eo]r|cable|kabel|earphone|head(set|phone)|buds|airpods|tws|speaker|watch|\bband\b|strap|pencil|keyboard|mouse|tempered|protect|power ?bank|tecprotec|care\+|\btag\b|stylus|glass|\bhub\b/i;
       const DEVICE = /iphone|ipad|galaxy|\btab(?!le)|tablet|\bm?pad\b|matepad|laptop|notebook|macbook|\bmb[ap]?\b|book|\d+\s*(gb)?\s*[\/+]\s*\d+\s*(gb|g|tb)?\b/i;
@@ -1974,8 +1982,10 @@ function ekstrakKeTabel_(sheet, id) {
         baris('Voucher', satuVoucher(milik(3)).filter(r => rupiah(r.kolom[1])).filter(r => { const h = Math.max(0, ...harga.filter(isDevice).map(x => rupiah(x.kolom[2]))), min = rupiah('x ' + String(r.kolom[2] || '')); return !h || !min || h >= min; }).slice(0, 8)
           .map(r => `<div><strong>${escapeHtml(r.kolom[1] || '-')}</strong> — ${escapeHtml(r.kolom[0])}<br><small>Untuk: ${escapeHtml(r.produk)}</small><br><small>Min. transaksi: ${escapeHtml(r.kolom[2] || '-')} · ${masa(r)}</small> ${lihat(r)}</div>`)) +
         baris('Promo bundling operator', milik(6).filter(r => rupiah(r.kolom[2])).slice(0, 8).map(r => `<div>${escapeHtml(r.kolom[0])}: ${escapeHtml(r.kolom[1] || '-')}${r.kolom[2] && r.kolom[2] !== '-' ? ` · <strong>${escapeHtml(r.kolom[2])}</strong>` : ''}<br><small>${escapeHtml(r.produk)} · ${masa(r)}</small> ${lihat(r)}</div>`)) +
-        baris('Semua bank yang ada promo (cek minimal transaksi)', namaBank(bank) ? [`<div>${namaBank(bank)}</div>`] : []) +
-        baris('Bonus', milik(4).slice(0, 4).map(r => `<div>${escapeHtml(r.kolom[1] || '-')} <small>(${escapeHtml(label(r))})</small> ${lihat(r)}</div>`));
+        baris('Bonus', milik(4).slice(0, 4).map(r => `<div>${escapeHtml(r.kolom[1] || '-')} <small>(${escapeHtml(label(r))})</small> ${lihat(r)}</div>`)) +
+        baris('Trade-In', milik(5).slice(0, 6).map(r => `<div>${escapeHtml(r.kolom[0])}: <strong>${escapeHtml(r.kolom[1] || '-')}</strong> ${lihat(r)}</div>`)) +
+        baris('Tebus murah (PWP)', milik(7).filter(r => rupiah(r.kolom[2])).slice(0, 6).map(r => `<div>${escapeHtml(r.kolom[0])}: <strong>${escapeHtml(r.kolom[2])}</strong> ${lihat(r)}</div>`)) +
+        (meragukan.length ? `<div class="blok"><b>⚠ Voucher belum bisa dipastikan</b><div>Daftar produk di data tidak jelas, cek dulu sebelum ditawarkan. ${lihat(meragukan[0])}</div></div>` : '');
       const chip = (k, nama, n) => `<button type="button" class="chip w${k}${k ? '' : ' pilih'}" ${n ? '' : 'disabled'} onclick="pilihKategori(${k}, this)"><span class="ikon">${['✨', '🏷️', '💳', '🎟️', '🎁', '🔄', '📶', '🛍️'][k]}</span> ${nama} <em>${n}</em></button>`;
       const chips = `<div class="chip-bar">${chip(0, 'Semua', active.length + lama.length)}${['Harga', 'Bank', 'Voucher', 'Bonus', 'Trade-In', 'Bundling', 'PWP'].map((nama, i) => chip(i + 1, nama, [...active, ...lama].filter(r => r.k === i + 1).length)).join('')}</div>`;
 
