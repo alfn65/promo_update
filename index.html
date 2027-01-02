@@ -1743,7 +1743,7 @@ function ekstrakKeTabel_(sheet, id) {
       keluarga.macbook = 'macbook|\\bmb[ap]?\\b';
       if (huruf) keluarga[huruf] = huruf === 'z' ? '(?<![a-z])z[\\s-]?(fold|flip|\\d|series)' : `(?<![a-z])${huruf}[\\s-]?(\\d|series)`;
       // nama operator: hanya promo operator itu yang boleh tampil di bagian operator
-      const op = [[/telkomsel|tsel|simpati|\bhalo\b/i, /telkomsel|tsel|simpati|\bhalo/i], [/indosat|\bim3\b|ooredoo/i, /indosat|\bim3/i],
+      const op = [[/\bbebas\b|\binternet/i, /bebas\s*internet/i], [/telkomsel|tsel|simpati|\bhalo\b/i, /telkomsel|tsel|simpati|\bhalo/i], [/indosat|\bim3\b|ooredoo/i, /indosat|\bim3/i],
         [/\bxl\b|\baxis\b|xlsmart/i, /\bxl|\baxis\b/i], [/smartfren/i, /smartfren/i], [/\btri\b/i, /\btri\b/i]].find(o => o[0].test(q));
       if (op) for (let i = terms.length - 1; i >= 0; i--) if (op[0].test(terms[i]) || ['operator', 'paket', 'bundling'].includes(terms[i])) terms.splice(i, 1);
       const cocokOp = r => op[1].test(`${r.produk} ${r.kolom.join(' ')}`);
@@ -1810,7 +1810,10 @@ function ekstrakKeTabel_(sheet, id) {
       const ACC = /case|casing|sleeve|cover|charger|adapt[eo]r|cable|kabel|earphone|head(set|phone)|buds|airpods|tws|speaker|watch|\bband\b|strap|pencil|keyboard|mouse|tempered|protect|power ?bank|tecprotec|care\+|\btag\b|stylus|glass|\bhub\b/i;
       const DEVICE = /iphone|ipad|galaxy|\btab(?!le)|tablet|\bm?pad\b|matepad|laptop|notebook|macbook|\bmb[ap]?\b|book|\d+\s*(gb)?\s*[\/+]\s*\d+\s*(gb|g|tb)?\b/i;
       const isDevice = r => { const t = namaMerek(`${r.produk} ${r.kolom[0]}`).split(/\s\+\s/)[0]; return !ACC.test(t) && DEVICE.test(t); };
-      const cariDevice = !ACC.test(terms.join(' ')) && (found.some(r => r.k === 1 && isDevice(r)) || terms.some(t => merek.includes(t) || ['tab', 'tablet', 'laptop', 'macbook'].includes(t)));
+      const cariDevice = !ACC.test(terms.join(' ')) && terms.some(t => merek.includes(t) || /\d|^(tab|tablet|laptop|macbook|galaxy|reno)$/.test(t));
+
+      const tipe = (q.match(/\b[a-z]{1,2}\d{2,3}\b/i) || [])[0];
+      if (!found.length && !op && tipe && q.trim().toLowerCase() !== tipe.toLowerCase()) return renderTableResult(tipe);
 
       // Promo umum / satu merek yang masih aktif ikut masuk tabel kategorinya
       const known = new Set(words([q, ...terms, ...found.map(r => r.produk)].join(' ')));
@@ -1827,7 +1830,7 @@ function ekstrakKeTabel_(sheet, id) {
         const b = brand(teks.replace(pengecualian, ' '));
         return !b.length || b.some(x => dicari.includes(x));
       };
-      const general = !terms.length ? [] : rows.filter(r => cocokMerek(r) && !r.expired && !found.includes(r) && [2, 3].includes(r.k) && !(r.k === 3 && hasModel) && (words(r.produk).some(w => !generic.includes(w)) || (r.k === 2 && cariDevice && adaPotongan(r.kolom[1]))) &&
+      const general = !terms.length || !cariDevice ? [] : rows.filter(r => cocokMerek(r) && !r.expired && !found.includes(r) && [2, 3].includes(r.k) && !(r.k === 3 && hasModel && !/^(all|semua)\s+[a-z]/i.test(r.produk)) && (words(r.produk).some(w => !generic.includes(w)) || (r.k === 2 && cariDevice && adaPotongan(r.kolom[1]))) &&
         words(r.produk).filter(w => !generic.includes(w)).every(w => !/\d/.test(w) && known.has(w))).map(r => ({ ...r, umum: true }));
       const pending = promos.filter(p => !p.diproses).length;
 
@@ -2045,6 +2048,8 @@ function ekstrakKeTabel_(sheet, id) {
       return q.replace(/[a-z]{4,}/gi, kata => {
         const k = kata.toLowerCase();
         if (KAMUS.includes(k) || ['note', 'find', 'edge', 'fold', 'flip', 'bank', 'gift', 'real', 'vivi', 'series', 'bebas'].includes(k)) return kata;
+        const merekMirip = ['samsung', 'xiaomi', 'infinix', 'realme', 'huawei', 'iphone', 'tecno', 'honor'].find(w => w.slice(0, 3) === k.slice(0, 3) && jarak(k, w) <= 3);
+        if (merekMirip) return merekMirip;
         const maks = k.length >= 7 ? 2 : 1;
         const cocok = KAMUS.map(w => [jarak(k, w), w]).sort((a, b) => a[0] - b[0])[0];
         return cocok[0] <= maks ? cocok[1] : kata;
