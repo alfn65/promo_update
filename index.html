@@ -1707,6 +1707,7 @@ function ekstrakKeTabel_(sheet, id) {
 
     // true = hasil sudah ditampilkan; false = pakai cara lama (AI)
     function renderTableResult(q) {
+      q = betulkanEjaan(q);
       if (!tableReady) return false; // Apps Script lama belum punya tabel
       // kata topik memilih tabel, sisanya dianggap nama produk/bank
       const topics = [[/^(cicil|bank|kredit|tenor)/, 2], [/^voucher/, 3], [/^(gift|bonus|hadiah)/, 4], [/^(trade|tukar)/, 5], [/^(operator|bundling)/, 6], [/^pwp$/, 7]];
@@ -1741,6 +1742,11 @@ function ekstrakKeTabel_(sheet, id) {
       keluarga.laptop = keluarga.notebook = 'laptop|notebook|macbook|matebook|vivobook|\\bmb[ap]\\b|galaxy ?book';
       keluarga.macbook = 'macbook|\\bmb[ap]?\\b';
       if (huruf) keluarga[huruf] = huruf === 'z' ? '(?<![a-z])z[\\s-]?(fold|flip|\\d|series)' : `(?<![a-z])${huruf}[\\s-]?(\\d|series)`;
+      // nama operator: hanya promo operator itu yang boleh tampil di bagian operator
+      const op = [[/telkomsel|tsel|simpati|\bhalo\b/i, /telkomsel|tsel|simpati|\bhalo/i], [/indosat|\bim3\b|ooredoo/i, /indosat|\bim3/i],
+        [/\bxl\b|\baxis\b|xlsmart/i, /\bxl|\baxis\b/i], [/smartfren/i, /smartfren/i], [/\btri\b/i, /\btri\b/i]].find(o => o[0].test(q));
+      if (op) for (let i = terms.length - 1; i >= 0; i--) if (op[0].test(terms[i]) || ['operator', 'paket', 'bundling'].includes(terms[i])) terms.splice(i, 1);
+      const cocokOp = r => op[1].test(`${r.produk} ${r.kolom.join(' ')}`);
       const patterns = terms.map(t => new RegExp(keluarga[t] ? `(${keluarga[t]})` : (/^\d/.test(t) ? '(?<!\\d)' : '') +
         (t.match(/\d+|\D+/g) || []).map(escapeRegex).join('[\\s\\-_]*') + (/\d$/.test(t) ? '(?!\\d)' : ''), 'i'));
       const match = text => patterns.every(re => re.test(text));
@@ -1795,7 +1801,11 @@ function ekstrakKeTabel_(sheet, id) {
       });
       const kabur = r => r.k === 3 && hasModel && (daftar.get(r.p.id + '|' + r.produk)?.size || 0) > 1;
       const meragukan = rows.filter(r => !r.expired && kabur(r) && cocok(r));
-      const found = rows.filter(r => !kabur(r)).filter(r => (terms.length || !cats.size || cats.has(r.k)) && cocok(r));
+      // cari non-merek (mis. tecprotec): voucher yang produknya merek HP tertentu tidak ikut
+      const bukanMerek = terms.length && !terms.some(t => merek.includes(t) || /\d|tab|laptop|galaxy|reno|macbook/.test(t));
+      const nyasar = r => bukanMerek && r.k === 3 && /iphone|apple|samsung|oppo|vivo|xiaomi/i.test(r.produk) && !match(r.kolom.join(' '));
+      const found = op && !terms.length ? rows.filter(r => r.k === 6 && cocokOp(r))
+        : rows.filter(r => !kabur(r) && !nyasar(r) && (!op || r.k !== 6 || cocokOp(r))).filter(r => (terms.length || !cats.size || cats.has(r.k)) && cocok(r));
 
       const ACC = /case|casing|sleeve|cover|charger|adapt[eo]r|cable|kabel|earphone|head(set|phone)|buds|airpods|tws|speaker|watch|\bband\b|strap|pencil|keyboard|mouse|tempered|protect|power ?bank|tecprotec|care\+|\btag\b|stylus|glass|\bhub\b/i;
       const DEVICE = /iphone|ipad|galaxy|\btab(?!le)|tablet|\bm?pad\b|matepad|laptop|notebook|macbook|\bmb[ap]?\b|book|\d+\s*(gb)?\s*[\/+]\s*\d+\s*(gb|g|tb)?\b/i;
@@ -1976,7 +1986,7 @@ function ekstrakKeTabel_(sheet, id) {
         const r = g[0], paket = [...new Set(g.map(x => label(x).split(/\s\+\s/).slice(1).join(' + ')).filter(Boolean))];
         return `<div class="kartu-harga"><b>${escapeHtml(dasar(r))}</b><br><strong>${escapeHtml(r.kolom[2])}</strong> ${r.kolom[1] && r.kolom[1] !== '-' ? `<s>${escapeHtml(r.kolom[1])}</s>` : ''}<br>${paket.length ? `🎁 Paket: + ${escapeHtml(paket.join(', + '))}<br>` : ''}<small>${masa(r)}</small> ${lihat(r)}${cashback(rupiah(r.kolom[2]))}</div>`;
       };
-      const isiRingkas = !terms.length ? '' :
+      const isiRingkas = !terms.length && !op ? '' :
         [['📱 Device', satuHarga(harga.filter(isDevice))], ['🎧 Accessories & lainnya', satuHarga(harga.filter(r => !isDevice(r)))]].map(([judul, list]) =>
           baris(judul, list.slice(0, 5).map(kartuHarga)) + (list.length > 5 ? `<small>+${list.length - 5} lagi di tabel</small>` : '')).join('') +
         baris('Voucher', satuVoucher(milik(3)).filter(r => rupiah(r.kolom[1])).filter(r => { const h = Math.max(0, ...harga.filter(isDevice).map(x => rupiah(x.kolom[2]))), min = rupiah('x ' + String(r.kolom[2] || '')); return !h || !min || h >= min; }).slice(0, 8)
@@ -1989,7 +1999,7 @@ function ekstrakKeTabel_(sheet, id) {
       const chip = (k, nama, n) => `<button type="button" class="chip w${k}${k ? '' : ' pilih'}" ${n ? '' : 'disabled'} onclick="pilihKategori(${k}, this)"><span class="ikon">${['✨', '🏷️', '💳', '🎟️', '🎁', '🔄', '📶', '🛍️'][k]}</span> ${nama} <em>${n}</em></button>`;
       const chips = `<div class="chip-bar">${chip(0, 'Semua', active.length + lama.length)}${['Harga', 'Bank', 'Voucher', 'Bonus', 'Trade-In', 'Bundling', 'PWP'].map((nama, i) => chip(i + 1, nama, [...active, ...lama].filter(r => r.k === i + 1).length)).join('')}</div>`;
 
-      const html = (isiRingkas ? `<div class="ringkasan">${isiRingkas}</div>` : '') + chips + '<div class="promo-aktif"><h2>Promo Berjalan / Aktif</h2>' + render(active, terms.length || !cats.size) +
+      const html = (isiRingkas ? `<div class="ringkasan">${isiRingkas}</div>` : '') + chips + '<div class="promo-aktif"><h2>Promo Berjalan / Aktif</h2>' + render(active, !(op && !terms.length) && (terms.length || !cats.size)) +
         (!active.length && cats.size && !terms.length ? '<p>- Tidak ada promo aktif</p>' : '') + '</div>' +
         (lama.length ? `<details class="promo-lama" style="margin-top:12px;border:1px solid #cbd5e1;border-radius:12px;padding:10px 14px"><summary style="cursor:pointer;font-weight:700">Compare promo berakhir (${lama.length})</summary>${render(lama, terms.length || !cats.size)}</details>` : '');
 
@@ -2020,10 +2030,52 @@ function ekstrakKeTabel_(sheet, id) {
       document.querySelectorAll('#aiSummaryBody [data-k]').forEach(el => { el.style.display = !k || +el.dataset.k === k ? '' : 'none'; });
     }
 
+    // salah ketik satu-dua huruf pada merek / kata umum dibetulkan otomatis
+    const KAMUS = ['samsung', 'galaxy', 'xiaomi', 'redmi', 'oppo', 'vivo', 'realme', 'infinix', 'tecno', 'iphone', 'apple', 'huawei', 'honor', 'reno', 'tablet', 'laptop', 'macbook', 'voucher', 'cashback', 'cicilan', 'bundling', 'operator', 'internet', 'tecprotec'];
+    function jarak(a, b) {
+      let lalu = [...Array(b.length + 1).keys()];
+      for (let i = 1; i <= a.length; i++) {
+        const kini = [i];
+        for (let j = 1; j <= b.length; j++) kini[j] = Math.min(lalu[j] + 1, kini[j - 1] + 1, lalu[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        lalu = kini;
+      }
+      return lalu[b.length];
+    }
+    function betulkanEjaan(q) {
+      return q.replace(/[a-z]{4,}/gi, kata => {
+        const k = kata.toLowerCase();
+        if (KAMUS.includes(k) || ['note', 'find', 'edge', 'fold', 'flip', 'bank', 'gift', 'real', 'vivi', 'series', 'bebas'].includes(k)) return kata;
+        const maks = k.length >= 7 ? 2 : 1;
+        const cocok = KAMUS.map(w => [jarak(k, w), w]).sort((a, b) => a[0] - b[0])[0];
+        return cocok[0] <= maks ? cocok[1] : kata;
+      });
+    }
+
+    // "HP apa aja yang ikut bebas internet": baca daftar tipe langsung dari file yang namanya cocok (tanpa AI)
+    function daftarDariFile(q, box) {
+      if (!/\b(hp|tipe|type|device|produk|handphone)\b/i.test(q) || !/apa|mana/i.test(q)) return false;
+      const umum = ['yang', 'ikut', 'apa', 'aja', 'saja', 'mana', 'tipe', 'type', 'device', 'produk', 'handphone', 'dapat', 'dapet', 'promo', 'untuk', 'bisa'];
+      const kunci = (q.toLowerCase().match(/[a-z]{4,}/g) || []).filter(w => !umum.includes(w));
+      if (!kunci.length) return false;
+      const files = promos.filter(p => kunci.every(w => String(p.nama_file).toLowerCase().includes(w)));
+      const tipe = new Map();
+      files.forEach(p => String(p.hasil_ekstrak || '').split('\n').forEach(baris => {
+        const m = baris.match(/^\s*\d{8,},[^,]*,\s*"?([^,"]+)/);
+        if (m) tipe.set(m[1].trim().toUpperCase(), p);
+      }));
+      if (!tipe.size) return false;
+      const ref = [...tipe.values()][0];
+      const berakhir = files.every(p => p._period?.expired);
+      box.innerHTML = `<div style="background:#eff6ff;border:2px solid #93c5fd;border-radius:14px;padding:12px 16px;margin-bottom:16px;color:#1e293b"><strong>Jawaban: ${tipe.size} tipe ada di daftar</strong>${berakhir ? '<div style="color:#b91c1c;font-weight:700">⚠ File ini tertandai BERAKHIR, cek dulu periodenya sebelum ditawarkan.</div>' : ''}<div style="margin:6px 0">${escapeHtml([...tipe.keys()].sort().join(', '))}</div><button type="button" class="lihat" onclick="lihatFile('${escapeHtml(String(ref.id))}')">Lihat File</button> <small>${escapeHtml(ref.nama_file)}</small></div>`;
+      return true;
+    }
+
     let dataJawaban = '';
     async function jawabPertanyaan(q) {
       const box = document.getElementById('jawabanBox');
-      const isi = t => { box.innerHTML = `<div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:14px;padding:12px 16px;margin-bottom:16px;color:#1e293b"><strong>Jawaban</strong><div style="white-space:pre-wrap">${escapeHtml(t)}</div></div>`; };
+      q = betulkanEjaan(q);
+      if (daftarDariFile(q, box)) return;
+      const isi = t => { box.innerHTML = `<div style="background:#eff6ff;border:2px solid #93c5fd;border-radius:14px;padding:12px 16px;margin-bottom:16px;color:#1e293b"><strong style="color:#1d4ed8;font-size:15px">💬 Jawaban</strong><div style="white-space:pre-wrap">${escapeHtml(t)}</div></div>`; };
       if (!dataJawaban) return isi('Tidak ditemukan promo aktif yang cocok.');
       isi('Lagi dicek...');
       try {
