@@ -1432,7 +1432,23 @@ function ekstrakKeTabel_(sheet, id) {
       return ends;
     }
 
+    // buang halaman racing; ambil "Periode Program/Promo" (bukan promo bank) sebagai periode utama
+    const halamanRacing = t => String(t || '').split(/(?=\[Hal\.\s*\d+\])/).filter(h => /^\[Hal/.test(h) && /racing/i.test(h));
+    const tanpaRacing = p => ({ ...p, hasil_ekstrak: halamanRacing(p.hasil_ekstrak).reduce((t, h) => t.replace(h, ''), String(p.hasil_ekstrak || '')) });
+    function tanggalDi(teks) {
+      return [...String(teks).matchAll(/(\d{1,2})\s+([a-z]+)\s+(20\d\d)/gi)]
+        .filter(m => MONTHS_ID[m[2].toLowerCase()] !== undefined)
+        .map(m => `${m[3]}-${String(MONTHS_ID[m[2].toLowerCase()] + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}`);
+    }
+    function periodeUtama(p) {
+      const m = tanpaRacing(p).hasil_ekstrak.match(/periode\s+(?:program|promo)(?!\s+bank)\s*:?\s*(\d{1,2}(?:\s+[a-z]+)?(?:\s+20\d\d)?)\s*(?:-|–|s\/d)\s*(\d{1,2}\s+[a-z]+\s+20\d\d)/i);
+      if (!m) return null;
+      const akhir = tanggalDi(m[2])[0];
+      return akhir ? { mulai: tanggalDi(m[1])[0] || '', akhir } : null;
+    }
+
     function computePeriodStatus(promo) {
+      promo = tanpaRacing(promo);
       const now = new Date();
       const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
       const pickLatest = (arr) => arr.length ? arr.slice().sort((a, b) => b - a)[0] : null;
@@ -1465,6 +1481,7 @@ function ekstrakKeTabel_(sheet, id) {
 
     // Bulan MULAI periode promo (bukan tanggal upload), untuk pengelompokan
     function computeStartMonth(promo) {
+      promo = tanpaRacing(promo);
       const uploaded = new Date(promo.tanggal || Date.now());
       const ref = Number.isNaN(uploaded.getTime()) ? new Date() : uploaded;
       const nama = String(promo.nama_file || '').replace(
@@ -1741,6 +1758,10 @@ function ekstrakKeTabel_(sheet, id) {
           akhir = diNama.slice(0, 4) + akhir.slice(4);
           if (mulai) mulai = diNama.slice(0, 4) + mulai.slice(4);
         }
+        // tanggal kosong atau ternyata tanggal racing: pakai periode program di file
+        const utama = r.k === 2 ? null : periodeUtama(p);
+        const dariRacing = akhir && tanggalDi(halamanRacing(p.hasil_ekstrak).join(' ')).includes(akhir);
+        if (utama && (!akhir || (dariRacing && akhir !== utama.akhir))) { mulai = utama.mulai; akhir = utama.akhir; }
         const expired = akhir ? akhir < today : p._period.expired;
         rows.push({ ...r, mulai, akhir, salahTahun, p, expired, month: mulai ? mulai.slice(0, 7) : p._month });
       }
@@ -1878,7 +1899,7 @@ function ekstrakKeTabel_(sheet, id) {
         return n >= 10000 ? n : 0;
       }));
       const baris = (judul, isi) => isi.length ? `<div class="blok"><b>${judul}</b>${isi.join('')}</div>` : '';
-      const harga = milik(1).sort((a, b) => Number(isDevice(b)) - Number(isDevice(a))), bank = milik(2);
+      const harga = milik(1).filter(r => rupiah(r.kolom[2])).sort((a, b) => Number(isDevice(b)) - Number(isDevice(a))), bank = milik(2);
       const MIN = /min(?:imal|imum|\.)?\s*(?:trx|transaksi|belanja|pembelian)?\s*:?\s*(?:rp\.?\s*)?\d+(?:[.,]\d+)*\s*(?:jt|juta|rb|ribu)?/gi;
       // cashback yang berlaku untuk harga tertentu; null = tier tidak bisa dipastikan dari teks
       const tier = (r, h) => {
@@ -1928,9 +1949,9 @@ function ekstrakKeTabel_(sheet, id) {
       const isiRingkas = !terms.length ? '' :
         [['Device', harga.filter(isDevice)], ['Accessories & lainnya', harga.filter(r => !isDevice(r))]].map(([judul, list]) =>
           baris(judul, list.slice(0, 5).map(kartuHarga)) + (list.length > 5 ? `<small>+${list.length - 5} lagi di tabel</small>` : '')).join('') +
-        baris('Voucher', satuVoucher(milik(3)).filter(r => { const h = Math.max(0, ...harga.filter(isDevice).map(x => rupiah(x.kolom[2]))), min = rupiah('x ' + String(r.kolom[2] || '')); return !h || !min || h >= min; }).slice(0, 8)
+        baris('Voucher', satuVoucher(milik(3)).filter(r => rupiah(r.kolom[1])).filter(r => { const h = Math.max(0, ...harga.filter(isDevice).map(x => rupiah(x.kolom[2]))), min = rupiah('x ' + String(r.kolom[2] || '')); return !h || !min || h >= min; }).slice(0, 8)
           .map(r => `<div><strong>${escapeHtml(r.kolom[1] || '-')}</strong> — ${escapeHtml(r.kolom[0])}<br><small>Min. transaksi: ${escapeHtml(r.kolom[2] || '-')} · ${masa(r)}</small> ${lihat(r)}</div>`)) +
-        baris('Promo bundling operator', milik(6).slice(0, 8).map(r => `<div>${escapeHtml(r.kolom[0])}: ${escapeHtml(r.kolom[1] || '-')}${r.kolom[2] && r.kolom[2] !== '-' ? ` · <strong>${escapeHtml(r.kolom[2])}</strong>` : ''}<br><small>${escapeHtml(r.produk)} · ${masa(r)}</small> ${lihat(r)}</div>`)) +
+        baris('Promo bundling operator', milik(6).filter(r => rupiah(r.kolom[2])).slice(0, 8).map(r => `<div>${escapeHtml(r.kolom[0])}: ${escapeHtml(r.kolom[1] || '-')}${r.kolom[2] && r.kolom[2] !== '-' ? ` · <strong>${escapeHtml(r.kolom[2])}</strong>` : ''}<br><small>${escapeHtml(r.produk)} · ${masa(r)}</small> ${lihat(r)}</div>`)) +
         baris('Semua bank yang ada promo (cek minimal transaksi)', namaBank(bank) ? [`<div>${namaBank(bank)}</div>`] : []) +
         baris('Bonus', milik(4).slice(0, 4).map(r => `<div>${escapeHtml(r.kolom[1] || '-')} <small>(${escapeHtml(label(r))})</small> ${lihat(r)}</div>`));
       const chip = (k, nama, n) => `<button type="button" class="chip w${k}${k ? '' : ' pilih'}" ${n ? '' : 'disabled'} onclick="pilihKategori(${k}, this)"><span class="ikon">${['✨', '🏷️', '💳', '🎟️', '🎁', '🔄', '📶', '🛍️'][k]}</span> ${nama} <em>${n}</em></button>`;
